@@ -1,0 +1,558 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		041C5B17E9AA348C4D4B7DFC /* Observation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DB806085715E91B2EF9A0D /* Observation.swift */; };
+		090A2B7B7623B5D02FB331AF /* LANObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843703CD39650758D95F918C /* LANObserver.swift */; };
+		10236E6D63B4B32821218279 /* HouseMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B9A4C4EB85E2FDB65D83D95 /* HouseMonitor.swift */; };
+		1863CF74FA6D8182C800B6B1 /* LANObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843703CD39650758D95F918C /* LANObserver.swift */; };
+		28A5585387BCBAB22E323345 /* ShortcutPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3B8C88E7AB83569C93F1F7A /* ShortcutPanel.swift */; };
+		2A9D6C98CC5F3B182434BEAA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C067F889E7A7E3918AC414FC /* Assets.xcassets */; };
+		2BD660332ABC854D78095E18 /* HouseMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B9A4C4EB85E2FDB65D83D95 /* HouseMonitor.swift */; };
+		2CCC13AF5BFB82761B1E57D4 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 2186AE694925BB01C4F799DA /* libsqlite3.tbd */; };
+		3506EF12EAAC12912FA53EB6 /* RunStory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F012F686D4F8F41B89BF7CE /* RunStory.swift */; };
+		4597FA1F1F397F2AABC32F76 /* HomeKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 84F2AB36D4C43D8219D2186A /* HomeKit.framework */; };
+		478EB68FB12A5FC95E4DA62F /* libpcap.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 48AD0E4094C8B43E3CE287DD /* libpcap.tbd */; };
+		488B46560C88F6985362EA9C /* HouseLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F9240BFE7FEFC48300AFC6 /* HouseLink.swift */; };
+		496CA0BDEAF9D23677C812A3 /* PacketCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45A232EE4E69362F15B209C6 /* PacketCapture.swift */; };
+		51380A31B3AD7B424A6510A2 /* HouseLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F9240BFE7FEFC48300AFC6 /* HouseLink.swift */; };
+		5F797E3F33495385EE2F6056 /* DashboardStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73711C46338D151B4B27A67 /* DashboardStyle.swift */; };
+		6088E96112015086A221B327 /* LinkPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */; };
+		62F830A04159721E969986D8 /* HouseCallTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FC20BC13AF81DFF26E21549 /* HouseCallTVApp.swift */; };
+		77F7023FFD113F6E85DCB50E /* ObservationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35E9FE447A00E0B489C17DDC /* ObservationStore.swift */; };
+		8627E019914936B10EBDC86C /* RunStory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F012F686D4F8F41B89BF7CE /* RunStory.swift */; };
+		8774F7F3EDD42B54EEECE485 /* ObservationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35E9FE447A00E0B489C17DDC /* ObservationStore.swift */; };
+		95A5CF0F491873EB2F80D683 /* LinkPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */; };
+		A85192E2B7F214E9DED4B8C4 /* AppleHomeObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4226495A1D610FE9F917EA04 /* AppleHomeObserver.swift */; };
+		AA186AB8EB7033B61190AD1D /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 2186AE694925BB01C4F799DA /* libsqlite3.tbd */; };
+		B0B3E57D953B8D264DFCD87C /* Observation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DB806085715E91B2EF9A0D /* Observation.swift */; };
+		DDA1623912CAB66199375A4C /* HouseDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EA734DD5A7BACBEDAA3FF43 /* HouseDashboard.swift */; };
+		E554408783E739BCB28AFBBB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 787C56936EB19ABB69E2F641 /* Assets.xcassets */; };
+		E6451554A84CDF5BFC179D4F /* DevicePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9717707CC5E2CE493179413 /* DevicePanel.swift */; };
+		E6E1BD41A967EA274F13776C /* HouseCallApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E47531F5AB9BEB056C34195E /* HouseCallApp.swift */; };
+		F88C60F4B98F6756142D70C1 /* PacketPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 718C1A11DD1DD841F0F435CC /* PacketPanel.swift */; };
+		FE9AB1AA43537742AB31112A /* CaptureBridge.c in Sources */ = {isa = PBXBuildFile; fileRef = 338FD70BA69E6F6830BC17D2 /* CaptureBridge.c */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1FC20BC13AF81DFF26E21549 /* HouseCallTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseCallTVApp.swift; sourceTree = "<group>"; };
+		2186AE694925BB01C4F799DA /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		338FD70BA69E6F6830BC17D2 /* CaptureBridge.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = CaptureBridge.c; sourceTree = "<group>"; };
+		35E9FE447A00E0B489C17DDC /* ObservationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservationStore.swift; sourceTree = "<group>"; };
+		4226495A1D610FE9F917EA04 /* AppleHomeObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleHomeObserver.swift; sourceTree = "<group>"; };
+		45A232EE4E69362F15B209C6 /* PacketCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketCapture.swift; sourceTree = "<group>"; };
+		48AD0E4094C8B43E3CE287DD /* libpcap.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libpcap.tbd; path = usr/lib/libpcap.tbd; sourceTree = SDKROOT; };
+		504CCEF46044EB008A0EA1EA /* HouseCallTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HouseCallTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6F012F686D4F8F41B89BF7CE /* RunStory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunStory.swift; sourceTree = "<group>"; };
+		718C1A11DD1DD841F0F435CC /* PacketPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketPanel.swift; sourceTree = "<group>"; };
+		787C56936EB19ABB69E2F641 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkPanel.swift; sourceTree = "<group>"; };
+		843703CD39650758D95F918C /* LANObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LANObserver.swift; sourceTree = "<group>"; };
+		84F2AB36D4C43D8219D2186A /* HomeKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HomeKit.framework; path = System/Library/Frameworks/HomeKit.framework; sourceTree = SDKROOT; };
+		8B9A4C4EB85E2FDB65D83D95 /* HouseMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseMonitor.swift; sourceTree = "<group>"; };
+		9EA734DD5A7BACBEDAA3FF43 /* HouseDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseDashboard.swift; sourceTree = "<group>"; };
+		B3B8C88E7AB83569C93F1F7A /* ShortcutPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutPanel.swift; sourceTree = "<group>"; };
+		B83BF579C98FC9B93870A228 /* HouseCallMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HouseCallMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C067F889E7A7E3918AC414FC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E1DB806085715E91B2EF9A0D /* Observation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Observation.swift; sourceTree = "<group>"; };
+		E47531F5AB9BEB056C34195E /* HouseCallApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseCallApp.swift; sourceTree = "<group>"; };
+		E73711C46338D151B4B27A67 /* DashboardStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardStyle.swift; sourceTree = "<group>"; };
+		F85EA41826A525D07B318977 /* CaptureBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CaptureBridge.h; sourceTree = "<group>"; };
+		F9717707CC5E2CE493179413 /* DevicePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePanel.swift; sourceTree = "<group>"; };
+		F9F9240BFE7FEFC48300AFC6 /* HouseLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseLink.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3976C7B0BD1F78447B9D5E02 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2CCC13AF5BFB82761B1E57D4 /* libsqlite3.tbd in Frameworks */,
+				4597FA1F1F397F2AABC32F76 /* HomeKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		402B2BCF53AE001E0A031F88 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA186AB8EB7033B61190AD1D /* libsqlite3.tbd in Frameworks */,
+				478EB68FB12A5FC95E4DA62F /* libpcap.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000E3B72C36C98BC62F2C0DC /* TV */ = {
+			isa = PBXGroup;
+			children = (
+				4226495A1D610FE9F917EA04 /* AppleHomeObserver.swift */,
+				1FC20BC13AF81DFF26E21549 /* HouseCallTVApp.swift */,
+			);
+			path = TV;
+			sourceTree = "<group>";
+		};
+		23461C171BE456F52610B221 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				84F2AB36D4C43D8219D2186A /* HomeKit.framework */,
+				48AD0E4094C8B43E3CE287DD /* libpcap.tbd */,
+				2186AE694925BB01C4F799DA /* libsqlite3.tbd */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		39BD91B4891D026C9DADEDD5 /* TV */ = {
+			isa = PBXGroup;
+			children = (
+				787C56936EB19ABB69E2F641 /* Assets.xcassets */,
+			);
+			name = TV;
+			path = Brand/TV;
+			sourceTree = "<group>";
+		};
+		4619A1D21526C579ED79D8FF = {
+			isa = PBXGroup;
+			children = (
+				B530A1A9C94185A3F3F2DAEA /* Link */,
+				9D96D06AD5D8CE8ECA81FC7B /* Mac */,
+				B0D21A5480DFE6CB24D1A033 /* Mac */,
+				C7BD31A0E5DA1D81ED6F02FE /* Shared */,
+				000E3B72C36C98BC62F2C0DC /* TV */,
+				39BD91B4891D026C9DADEDD5 /* TV */,
+				23461C171BE456F52610B221 /* Frameworks */,
+				54A82D0804774426FF1EE41E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		54A82D0804774426FF1EE41E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B83BF579C98FC9B93870A228 /* HouseCallMac.app */,
+				504CCEF46044EB008A0EA1EA /* HouseCallTV.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		9D96D06AD5D8CE8ECA81FC7B /* Mac */ = {
+			isa = PBXGroup;
+			children = (
+				338FD70BA69E6F6830BC17D2 /* CaptureBridge.c */,
+				F85EA41826A525D07B318977 /* CaptureBridge.h */,
+				E73711C46338D151B4B27A67 /* DashboardStyle.swift */,
+				F9717707CC5E2CE493179413 /* DevicePanel.swift */,
+				E47531F5AB9BEB056C34195E /* HouseCallApp.swift */,
+				9EA734DD5A7BACBEDAA3FF43 /* HouseDashboard.swift */,
+				45A232EE4E69362F15B209C6 /* PacketCapture.swift */,
+				718C1A11DD1DD841F0F435CC /* PacketPanel.swift */,
+				B3B8C88E7AB83569C93F1F7A /* ShortcutPanel.swift */,
+			);
+			path = Mac;
+			sourceTree = "<group>";
+		};
+		B0D21A5480DFE6CB24D1A033 /* Mac */ = {
+			isa = PBXGroup;
+			children = (
+				C067F889E7A7E3918AC414FC /* Assets.xcassets */,
+			);
+			name = Mac;
+			path = Brand/Mac;
+			sourceTree = "<group>";
+		};
+		B530A1A9C94185A3F3F2DAEA /* Link */ = {
+			isa = PBXGroup;
+			children = (
+				F9F9240BFE7FEFC48300AFC6 /* HouseLink.swift */,
+				7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */,
+			);
+			path = Link;
+			sourceTree = "<group>";
+		};
+		C7BD31A0E5DA1D81ED6F02FE /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				8B9A4C4EB85E2FDB65D83D95 /* HouseMonitor.swift */,
+				843703CD39650758D95F918C /* LANObserver.swift */,
+				E1DB806085715E91B2EF9A0D /* Observation.swift */,
+				35E9FE447A00E0B489C17DDC /* ObservationStore.swift */,
+				6F012F686D4F8F41B89BF7CE /* RunStory.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A98952033FDD850ADEE77123 /* HouseCallTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6CCFA2F3AB8E0858A4FD8324 /* Build configuration list for PBXNativeTarget "HouseCallTV" */;
+			buildPhases = (
+				A332C80553713E82196F2482 /* Sources */,
+				4B8F604BC4F25B1302959A4A /* Resources */,
+				3976C7B0BD1F78447B9D5E02 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HouseCallTV;
+			packageProductDependencies = (
+			);
+			productName = HouseCallTV;
+			productReference = 504CCEF46044EB008A0EA1EA /* HouseCallTV.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EF654088125B49B23C3179E2 /* HouseCallMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1E927471FC6C3B7030AC4A1C /* Build configuration list for PBXNativeTarget "HouseCallMac" */;
+			buildPhases = (
+				8062E862D67FD36BC3CBE4AD /* Sources */,
+				2C56D94FF335E2CF4D0A56A3 /* Resources */,
+				402B2BCF53AE001E0A031F88 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HouseCallMac;
+			packageProductDependencies = (
+			);
+			productName = HouseCallMac;
+			productReference = B83BF579C98FC9B93870A228 /* HouseCallMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		34B93C19E3527BB6693F8929 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					A98952033FDD850ADEE77123 = {
+						ProvisioningStyle = Automatic;
+					};
+					EF654088125B49B23C3179E2 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 4CE6E796C3FF10AF4AD170D5 /* Build configuration list for PBXProject "House Call" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4619A1D21526C579ED79D8FF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 54;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EF654088125B49B23C3179E2 /* HouseCallMac */,
+				A98952033FDD850ADEE77123 /* HouseCallTV */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2C56D94FF335E2CF4D0A56A3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2A9D6C98CC5F3B182434BEAA /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B8F604BC4F25B1302959A4A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E554408783E739BCB28AFBBB /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8062E862D67FD36BC3CBE4AD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FE9AB1AA43537742AB31112A /* CaptureBridge.c in Sources */,
+				5F797E3F33495385EE2F6056 /* DashboardStyle.swift in Sources */,
+				E6451554A84CDF5BFC179D4F /* DevicePanel.swift in Sources */,
+				E6E1BD41A967EA274F13776C /* HouseCallApp.swift in Sources */,
+				DDA1623912CAB66199375A4C /* HouseDashboard.swift in Sources */,
+				488B46560C88F6985362EA9C /* HouseLink.swift in Sources */,
+				2BD660332ABC854D78095E18 /* HouseMonitor.swift in Sources */,
+				1863CF74FA6D8182C800B6B1 /* LANObserver.swift in Sources */,
+				95A5CF0F491873EB2F80D683 /* LinkPanel.swift in Sources */,
+				041C5B17E9AA348C4D4B7DFC /* Observation.swift in Sources */,
+				8774F7F3EDD42B54EEECE485 /* ObservationStore.swift in Sources */,
+				496CA0BDEAF9D23677C812A3 /* PacketCapture.swift in Sources */,
+				F88C60F4B98F6756142D70C1 /* PacketPanel.swift in Sources */,
+				3506EF12EAAC12912FA53EB6 /* RunStory.swift in Sources */,
+				28A5585387BCBAB22E323345 /* ShortcutPanel.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A332C80553713E82196F2482 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A85192E2B7F214E9DED4B8C4 /* AppleHomeObserver.swift in Sources */,
+				62F830A04159721E969986D8 /* HouseCallTVApp.swift in Sources */,
+				51380A31B3AD7B424A6510A2 /* HouseLink.swift in Sources */,
+				10236E6D63B4B32821218279 /* HouseMonitor.swift in Sources */,
+				090A2B7B7623B5D02FB331AF /* LANObserver.swift in Sources */,
+				6088E96112015086A221B327 /* LinkPanel.swift in Sources */,
+				B0B3E57D953B8D264DFCD87C /* Observation.swift in Sources */,
+				77F7023FFD113F6E85DCB50E /* ObservationStore.swift in Sources */,
+				8627E019914936B10EBDC86C /* RunStory.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		2906CCC67AC00C2C20ACFA94 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "Config/Mac-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = Mac/CaptureBridge.h;
+			};
+			name = Debug;
+		};
+		590A8B5F3B9E985503610161 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "Brand Assets";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				CODE_SIGN_ENTITLEMENTS = Config/TV.entitlements;
+				INFOPLIST_FILE = "Config/TV-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Release;
+		};
+		68AC8A3CB7E92BA3F80B169A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.housecall.dashboard;
+				PRODUCT_NAME = "House Call";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Debug;
+		};
+		C00D9F65C9072AA019A82840 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "Brand Assets";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				CODE_SIGN_ENTITLEMENTS = Config/TV.entitlements;
+				INFOPLIST_FILE = "Config/TV-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Debug;
+		};
+		C13CE369A092301B30E4E06E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "Config/Mac-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = Mac/CaptureBridge.h;
+			};
+			name = Release;
+		};
+		ED3E091311E9EC08AFA72C2F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.housecall.dashboard;
+				PRODUCT_NAME = "House Call";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1E927471FC6C3B7030AC4A1C /* Build configuration list for PBXNativeTarget "HouseCallMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2906CCC67AC00C2C20ACFA94 /* Debug */,
+				C13CE369A092301B30E4E06E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4CE6E796C3FF10AF4AD170D5 /* Build configuration list for PBXProject "House Call" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				68AC8A3CB7E92BA3F80B169A /* Debug */,
+				ED3E091311E9EC08AFA72C2F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6CCFA2F3AB8E0858A4FD8324 /* Build configuration list for PBXNativeTarget "HouseCallTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C00D9F65C9072AA019A82840 /* Debug */,
+				590A8B5F3B9E985503610161 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 34B93C19E3527BB6693F8929 /* Project object */;
+}

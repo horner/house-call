@@ -1,0 +1,72 @@
+name: House Call
+options:
+  generateEmptyDirectories: true
+  deploymentTarget:
+    macOS: "14.0"
+    tvOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    PRODUCT_BUNDLE_IDENTIFIER: dev.housecall.dashboard
+    PRODUCT_NAME: House Call
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CODE_SIGN_STYLE: Automatic
+targets:
+  HouseCallMac:
+    type: application
+    platform: macOS
+    sources: [Shared, Link, Mac, Brand/Mac/Assets.xcassets]
+    dependencies:
+      - sdk: libsqlite3.tbd
+      - sdk: libpcap.tbd
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: Mac/CaptureBridge.h
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+    info:
+      path: Config/Mac-Info.plist
+      properties:
+        CFBundleDisplayName: House Call
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        NSLocalNetworkUsageDescription: House Call discovers home services, measures their response, and can share a local dashboard with your Apple TV.
+        NSBonjourServices: [_airplay._tcp, _hap._tcp, _housecall-peer._tcp]
+  HouseCallTV:
+    type: application
+    platform: tvOS
+    sources: [Shared, Link, TV, Brand/TV/Assets.xcassets]
+    dependencies:
+      - sdk: libsqlite3.tbd
+      - sdk: HomeKit.framework
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: Brand Assets
+        TARGETED_DEVICE_FAMILY: "3"
+    info:
+      path: Config/TV-Info.plist
+      properties:
+        CFBundleDisplayName: House Call
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSHomeKitUsageDescription: House Call shows accessory changes and lets you run a scene you choose.
+        NSLocalNetworkUsageDescription: House Call discovers available home services and can display your Mac’s observations.
+        NSBonjourServices: [_airplay._tcp, _hap._tcp, _housecall-peer._tcp]
+    entitlements:
+      path: Config/TV.entitlements
+      properties:
+        com.apple.developer.homekit: true
+schemes:
+  House Call Mac:
+    build:
+      targets:
+        HouseCallMac: all
+  House Call TV:
+    build:
+      targets:
+        HouseCallTV: all
