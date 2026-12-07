@@ -35,10 +35,12 @@
 		8774F7F3EDD42B54EEECE485 /* ObservationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35E9FE447A00E0B489C17DDC /* ObservationStore.swift */; };
 		8E40EA4456C822E06AC7F4DF /* TVDeviceHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A8AF240B52D6B56818F70FC /* TVDeviceHistory.swift */; };
 		95A5CF0F491873EB2F80D683 /* LinkPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */; };
+		9B4DFBC153294BEA38B3D0D7 /* LinkHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D32FE6274ECEB8B4B5338188 /* LinkHistory.swift */; };
 		A85192E2B7F214E9DED4B8C4 /* AppleHomeObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4226495A1D610FE9F917EA04 /* AppleHomeObserver.swift */; };
 		AA186AB8EB7033B61190AD1D /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 2186AE694925BB01C4F799DA /* libsqlite3.tbd */; };
 		B0B3E57D953B8D264DFCD87C /* Observation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DB806085715E91B2EF9A0D /* Observation.swift */; };
 		BD9C22365CDCDE0A9A0FBF8D /* TVDeviceTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A98CE43C30056B12B003402 /* TVDeviceTile.swift */; };
+		D734CECA6FF58998AA17EAA8 /* LinkHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D32FE6274ECEB8B4B5338188 /* LinkHistory.swift */; };
 		DDA1623912CAB66199375A4C /* HouseDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EA734DD5A7BACBEDAA3FF43 /* HouseDashboard.swift */; };
 		E554408783E739BCB28AFBBB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 787C56936EB19ABB69E2F641 /* Assets.xcassets */; };
 		E6451554A84CDF5BFC179D4F /* DevicePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9717707CC5E2CE493179413 /* DevicePanel.swift */; };
@@ -84,6 +86,7 @@
 		B3B8C88E7AB83569C93F1F7A /* ShortcutPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutPanel.swift; sourceTree = "<group>"; };
 		B83BF579C98FC9B93870A228 /* HouseCallMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HouseCallMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C067F889E7A7E3918AC414FC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D32FE6274ECEB8B4B5338188 /* LinkHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkHistory.swift; sourceTree = "<group>"; };
 		E1DB806085715E91B2EF9A0D /* Observation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Observation.swift; sourceTree = "<group>"; };
 		E47531F5AB9BEB056C34195E /* HouseCallApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseCallApp.swift; sourceTree = "<group>"; };
 		E73711C46338D151B4B27A67 /* DashboardStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardStyle.swift; sourceTree = "<group>"; };
@@ -208,6 +211,7 @@
 			children = (
 				244591DAA2A7A8AE3BFE8826 /* DisplayPairing.swift */,
 				F9F9240BFE7FEFC48300AFC6 /* HouseLink.swift */,
+				D32FE6274ECEB8B4B5338188 /* LinkHistory.swift */,
 				7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */,
 			);
 			path = Link;
@@ -368,6 +372,7 @@
 				488B46560C88F6985362EA9C /* HouseLink.swift in Sources */,
 				2BD660332ABC854D78095E18 /* HouseMonitor.swift in Sources */,
 				1863CF74FA6D8182C800B6B1 /* LANObserver.swift in Sources */,
+				9B4DFBC153294BEA38B3D0D7 /* LinkHistory.swift in Sources */,
 				95A5CF0F491873EB2F80D683 /* LinkPanel.swift in Sources */,
 				041C5B17E9AA348C4D4B7DFC /* Observation.swift in Sources */,
 				8774F7F3EDD42B54EEECE485 /* ObservationStore.swift in Sources */,
@@ -389,6 +394,7 @@
 				51380A31B3AD7B424A6510A2 /* HouseLink.swift in Sources */,
 				10236E6D63B4B32821218279 /* HouseMonitor.swift in Sources */,
 				090A2B7B7623B5D02FB331AF /* LANObserver.swift in Sources */,
+				D734CECA6FF58998AA17EAA8 /* LinkHistory.swift in Sources */,
 				6088E96112015086A221B327 /* LinkPanel.swift in Sources */,
 				B0B3E57D953B8D264DFCD87C /* Observation.swift in Sources */,
 				77F7023FFD113F6E85DCB50E /* ObservationStore.swift in Sources */,

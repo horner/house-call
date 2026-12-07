@@ -136,11 +136,25 @@ final class HouseMonitor: ObservableObject {
     }
 
     func probeHistory(for serviceID: String, from start: Date, to end: Date, bucketCount: Int = 120) async throws -> [ProbeHistoryBin] {
-        guard let url = store?.url else { throw StoreError(message: "Probe history is unavailable.") }
+        try await readHistory { reader in
+            try reader.probeHistory(for: serviceID, from: start, to: end, bucketCount: bucketCount)
+        }
+    }
+
+    /// A nil run selects the index of recorded runs. Both queries use the same limits as the local timeline.
+    func recordedEvents(for run: UUID?) async throws -> [HouseEvent] {
+        try await readHistory { reader in
+            if let run { return try reader.recent(limit: 2000, runID: run) }
+            return try reader.recentRuns()
+        }
+    }
+
+    private func readHistory<Result: Sendable>(_ read: @Sendable @escaping (ObservationStore) throws -> Result) async throws -> Result {
+        guard let url = store?.url else { throw StoreError(message: "Observation history is unavailable.") }
         let query = Task.detached(priority: .userInitiated) {
             try Task.checkCancellation()
             let reader = try ObservationStore(url: url, readOnly: true)
-            return try reader.probeHistory(for: serviceID, from: start, to: end, bucketCount: bucketCount)
+            return try read(reader)
         }
         return try await withTaskCancellationHandler {
             try await query.value

@@ -9,8 +9,10 @@ struct LinkedSnapshot: Codable {
     let sampledAt: Date
     let observing: Bool
     let activeRun: UUID?
-    let devices: [ObservedDevice]
-    let events: [HouseEvent]
+    var devices: [ObservedDevice]
+    var events: [HouseEvent]
+    var averageMSByService: [String: Double]?
+    var supportsHistory: Bool?
 }
 
 struct LinkCandidate: Identifiable {
@@ -52,6 +54,7 @@ enum PairingSecret {
     }
 
     static func load() -> String? {
+        guard !UserDefaults.standard.bool(forKey: "housecall.ignoreUndeletedPairing") else { return nil }
         var q = query
         q[kSecReturnData as String] = true
         var result: CFTypeRef?
@@ -67,17 +70,25 @@ enum PairingSecret {
         let data = Data(value.utf8)
         let update = [kSecValueData as String: data]
         let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
-        if status != errSecItemNotFound { return status == errSecSuccess }
+        if status != errSecItemNotFound {
+            UserDefaults.standard.set(status != errSecSuccess, forKey: "housecall.ignoreUndeletedPairing")
+            return status == errSecSuccess
+        }
         var q = query
         q[kSecValueData as String] = data
         if q[kSecUseDataProtectionKeychain as String] != nil {
             q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         }
-        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+        let saved = SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+        UserDefaults.standard.set(!saved, forKey: "housecall.ignoreUndeletedPairing")
+        return saved
     }
 
-    static func forget() {
-        SecItemDelete(query as CFDictionary)
+    static func forget() -> Bool {
+        let status = SecItemDelete(query as CFDictionary)
+        let deleted = status == errSecSuccess || status == errSecItemNotFound
+        UserDefaults.standard.set(!deleted, forKey: "housecall.ignoreUndeletedPairing")
+        return deleted
     }
 }
 
@@ -121,13 +132,33 @@ enum LinkWire {
         return snapshot
     }
 
-    static func frame(_ snapshot: LinkedSnapshot) throws -> Data {
-        let encoded = try JSONEncoder().encode(snapshot)
+    static func frame<T: Encodable>(_ value: T) throws -> Data {
+        let encoded = try JSONEncoder().encode(value)
         guard encoded.count <= maxBytes else { throw CocoaError(.fileWriteOutOfSpace) }
         var size = UInt32(encoded.count).bigEndian
         var data = withUnsafeBytes(of: &size) { Data($0) }
         data.append(encoded)
         return data
+    }
+
+    static func snapshotFrame(_ snapshot: LinkedSnapshot) throws -> Data {
+        if let frame = try? frame(snapshot) { return frame }
+        var reduced = snapshot
+        reduced.events = []
+        while (try? frame(reduced)) == nil, !reduced.devices.isEmpty {
+            reduced.devices.removeLast((reduced.devices.count + 1) / 2)
+            let included = Set(reduced.devices.map(\.id))
+            reduced.averageMSByService = reduced.averageMSByService?.filter { included.contains($0.key) }
+        }
+        let base = try frame(reduced)
+        var remaining = maxBytes - (base.count - 4)
+        let encoder = JSONEncoder()
+        for event in snapshot.events {
+            guard let bytes = try? encoder.encode(event), bytes.count + 1 <= remaining else { continue }
+            reduced.events.append(event)
+            remaining -= bytes.count + 1
+        }
+        return try frame(reduced)
     }
 }
 
@@ -142,6 +173,7 @@ final class HouseLink: ObservableObject {
     @Published private(set) var candidates: [LinkCandidate] = []
     @Published private(set) var snapshot: LinkedSnapshot?
     @Published private(set) var receivedAt: Date?
+    @Published private(set) var peerName: String?
     @Published private(set) var readers = 0
     @Published private(set) var isPairing = false
     @Published private(set) var comparisonCode: String?
@@ -149,9 +181,41 @@ final class HouseLink: ObservableObject {
     @Published private(set) var locallyApproved = false
     private var attemptID: UUID?
     private var comparison: DisplayPairing?
+    private var recovery: Task<Void, Never>?
+    private var recoveryDelay = 2
     private(set) weak var monitor: HouseMonitor?
 
     func attach(_ monitor: HouseMonitor) { self.monitor = monitor }
+
+    func resumeTrustedLink(_ monitor: HouseMonitor) {
+        attach(monitor)
+        if secret == nil { secret = PairingSecret.load() }
+        guard let secret, !isPairing, !running, recovery == nil else { return }
+        #if os(macOS) || targetEnvironment(macCatalyst)
+        guard !UserDefaults.standard.bool(forKey: "housecall.sharingPaused") else { return }
+        share(with: secret)
+        #else
+        restoreSnapshot(secret: secret)
+        browse()
+        #endif
+    }
+
+    func retryTrustedLink(_ monitor: HouseMonitor) {
+        stop()
+        resumeTrustedLink(monitor)
+    }
+
+    private func recover(_ action: @escaping @MainActor () -> Void) {
+        recovery?.cancel()
+        let delay = recoveryDelay
+        recoveryDelay = min(30, delay * 2)
+        recovery = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self else { return }
+            self.recovery = nil
+            action()
+        }
+    }
 
     func storeSecret(_ value: String) {
         secret = value
@@ -161,10 +225,14 @@ final class HouseLink: ObservableObject {
     func forget() {
         stop()
         secret = nil
-        pairingNote = nil
         snapshot = nil
         receivedAt = nil
-        PairingSecret.forget()
+        peerName = nil
+        #if os(tvOS)
+        clearSnapshotCache()
+        #endif
+        UserDefaults.standard.removeObject(forKey: "housecall.sharingPaused")
+        pairingNote = PairingSecret.forget() ? nil : "Trust removed. The keychain item could not be deleted."
     }
 
     func approvePairing() {
@@ -209,10 +277,11 @@ final class HouseLink: ObservableObject {
             #if os(macOS) || targetEnvironment(macCatalyst)
             self.share(with: value)
             #else
+            self.clearSnapshotCache()
             self.storeSecret(value)
             self.snapshot = nil
             self.receivedAt = nil
-            self.awaitingPairedShare = true
+            self.peerName = peerName
             self.status = "Paired. Waiting for the Mac to start sharing…"
             self.updateCandidates()
             #endif
@@ -233,6 +302,7 @@ final class HouseLink: ObservableObject {
     private var connections: [UUID: NWConnection] = [:]
     private var readyIDs = Set<UUID>()
     private var outstanding = Set<UUID>()
+    private var historyServers: [UUID: LinkHistoryServer] = [:]
     private var ticks: Task<Void, Never>?
 
     func startPairing() {
@@ -286,6 +356,7 @@ final class HouseLink: ObservableObject {
             return
         }
         stop()
+        UserDefaults.standard.removeObject(forKey: "housecall.sharingPaused")
         if secret != normalized { storeSecret(normalized) }
         do {
             let listener = try NWListener(using: LinkWire.parameters(secret: normalized))
@@ -298,11 +369,15 @@ final class HouseLink: ObservableObject {
                 Task { @MainActor in
                     guard let self, let listener, self.listener === listener else { return }
                     switch state {
-                    case .ready: self.status = "Sharing on the local network"
+                    case .ready:
+                        self.recoveryDelay = 2
+                        self.status = "Sharing on the local network"
                     case .waiting(let error): self.status = "Waiting for network · " + error.localizedDescription
                     case .failed(let error):
                         self.stop()
-                        self.status = "Sharing stopped · " + error.localizedDescription
+                        self.running = true
+                        self.status = "Retrying sharing · " + error.localizedDescription
+                        self.recover { [weak self] in self?.share(with: normalized) }
                     default: break
                     }
                 }
@@ -322,8 +397,15 @@ final class HouseLink: ObservableObject {
                 }
             }
         } catch {
-            status = "Unable to share · " + error.localizedDescription
+            running = true
+            status = "Retrying sharing · " + error.localizedDescription
+            recover { [weak self] in self?.share(with: normalized) }
         }
+    }
+
+    func pauseSharing() {
+        UserDefaults.standard.set(true, forKey: "housecall.sharingPaused")
+        stop()
     }
 
     func accept(_ connection: NWConnection) {
@@ -335,9 +417,12 @@ final class HouseLink: ObservableObject {
                 guard let self, let active = self.connections[id] else { return }
                 switch state {
                 case .ready:
-                    guard LinkWire.authenticated(active) else { self.remove(id); return }
-                    self.readyIDs.insert(id)
+                    guard LinkWire.authenticated(active), let monitor = self.monitor else { self.remove(id); return }
+                    guard self.readyIDs.insert(id).inserted else { return }
                     self.readers = self.readyIDs.count
+                    let history = LinkHistoryServer(connection: active, monitor: monitor) { [weak self] in self?.remove(id) }
+                    self.historyServers[id] = history
+                    history.readNext()
                     self.send(to: id)
                 case .failed, .cancelled: self.remove(id)
                 default: break
@@ -356,22 +441,24 @@ final class HouseLink: ObservableObject {
         guard let connection = connections[id], let monitor else { return }
         // A client that hasn't drained its last frame by the next tick is dropped.
         guard outstanding.insert(id).inserted else { remove(id); return }
-        let events = monitor.events.sorted { $0.time > $1.time }
-        let snapshot = LinkedSnapshot(version: 1, sampledAt: Date(), observing: monitor.active,
-                                      activeRun: monitor.activeRun, devices: Array(monitor.devices.prefix(512)),
-                                      events: Array(events.prefix(30)))
-        do {
-            let frame = try LinkWire.frame(snapshot)
-            connection.send(content: frame, completion: .contentProcessed { [weak self] error in
-                Task { @MainActor in
-                    self?.outstanding.remove(id)
-                    if error != nil { self?.remove(id) }
-                }
-            })
-        } catch { remove(id) }
+        let now = Date()
+        let devices = Array(monitor.devices.prefix(512))
+        var means: [String: Double] = [:]
+        for device in devices { means[device.id] = monitor.averageProbeMS(for: device.id, at: now) }
+        let snapshot = LinkedSnapshot(version: 1, sampledAt: now, observing: monitor.active,
+                                      activeRun: monitor.activeRun, devices: devices, events: Array(monitor.events.prefix(50)),
+                                      averageMSByService: means, supportsHistory: true)
+        guard let frame = try? LinkWire.snapshotFrame(snapshot) else { remove(id); return }
+        connection.send(content: frame, completion: .contentProcessed { [weak self] error in
+            Task { @MainActor in
+                self?.outstanding.remove(id)
+                if error != nil { self?.remove(id) }
+            }
+        })
     }
 
     private func remove(_ id: UUID) {
+        historyServers.removeValue(forKey: id)?.stop()
         connections.removeValue(forKey: id)?.cancel()
         outstanding.remove(id)
         readyIDs.remove(id)
@@ -379,6 +466,8 @@ final class HouseLink: ObservableObject {
     }
 
     func stop() {
+        recovery?.cancel()
+        recovery = nil
         clearPairing()
         ticks?.cancel()
         ticks = nil
@@ -392,14 +481,51 @@ final class HouseLink: ObservableObject {
     #else
     private var browsers: [String: NWBrowser] = [:]
     private var discoveries: [String: [LinkCandidate]] = [:]
-    private var awaitingPairedShare = false
+    private var legacyAttempt = 0
     private var connection: NWConnection?
+    private var reading = false
     private var target: LinkCandidate?
     private var retry: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
+    private let historyClient = LinkHistoryClient()
+    private var nextCacheWrite = Date.distantPast
+    private struct CachedSnapshot: Codable {
+        let pairingID: String
+        let peerName: String?
+        let receivedAt: Date
+        let snapshot: LinkedSnapshot
+    }
+
+    private var cacheURL: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("house-call-last-mac.json")
+    }
+
+    private func restoreSnapshot(secret: String) {
+        guard snapshot == nil, let url = cacheURL,
+              let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= LinkWire.maxBytes + 4096,
+              let bytes = try? Data(contentsOf: url), let cached = try? JSONDecoder().decode(CachedSnapshot.self, from: bytes),
+              cached.snapshot.version == 1, cached.pairingID == LinkWire.pairingID(for: secret) else { return }
+        snapshot = cached.snapshot
+        receivedAt = cached.receivedAt
+        peerName = cached.peerName
+    }
+
+    private func cacheSnapshot() {
+        guard let secret, let snapshot, let receivedAt, let url = cacheURL else { return }
+        let cached = CachedSnapshot(pairingID: LinkWire.pairingID(for: secret), peerName: peerName, receivedAt: receivedAt, snapshot: snapshot)
+        if let data = try? JSONEncoder().encode(cached) { try? data.write(to: url, options: .atomic) }
+        nextCacheWrite = Date.now.addingTimeInterval(60)
+    }
+
+    private func clearSnapshotCache() {
+        if let url = cacheURL { try? FileManager.default.removeItem(at: url) }
+        nextCacheWrite = .distantPast
+    }
 
     func browse() {
         guard !running else { return }
+        recovery?.cancel()
+        recovery = nil
         running = true
         status = "Looking for Macs…"
         search(for: DisplayPairing.service)
@@ -429,7 +555,8 @@ final class HouseLink: ObservableObject {
                 guard let self, let browser, self.browsers[service] === browser else { return }
                 if case .failed(let error) = state {
                     self.stop()
-                    self.status = "Discovery stopped · " + error.localizedDescription
+                    self.status = "Retrying discovery · " + error.localizedDescription
+                    self.recover { [weak self] in self?.browse() }
                 }
             }
         }
@@ -443,25 +570,24 @@ final class HouseLink: ObservableObject {
         }
         candidates = ((discoveries[DisplayPairing.service] ?? []) + shares)
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        if awaitingPairedShare, let savedID, let mac = shares.first(where: { $0.pairingID == savedID }) {
-            select(mac)
-        } else if let target, let updated = shares.first(where: { $0.id == target.id }) {
-            self.target = updated
+        guard running, !isPairing, savedID != nil, connection == nil, retry == nil, !shares.isEmpty else { return }
+        let matched = shares.filter { $0.pairingID == savedID }
+        let choices = (matched.isEmpty ? shares : matched).sorted { lhs, rhs in
+            if (lhs.name == peerName) != (rhs.name == peerName) { return lhs.name == peerName }
+            return lhs.id < rhs.id
         }
+        // Older Macs lack the discovery hint. Only a successful PSK handshake can identify one.
+        target = choices[legacyAttempt % choices.count]
+        connect()
     }
 
     func select(_ candidate: LinkCandidate) {
         guard running, !isPairing else { return }
-        awaitingPairedShare = false
         closeConnection()
         if candidate.isPairingInvitation {
             target = nil
             compare(on: NWConnection(to: candidate.endpoint, using: .tcp), role: .tv, peerName: candidate.name)
             return
-        }
-        if target?.id != candidate.id {
-            snapshot = nil
-            receivedAt = nil
         }
         target = candidate
         connect()
@@ -478,8 +604,9 @@ final class HouseLink: ObservableObject {
                 switch state {
                 case .ready:
                     guard LinkWire.authenticated(connection) else { self.lost(connection); return }
-                    self.connected = true
-                    self.status = "Connected to " + target.name
+                    guard !self.reading else { return }
+                    self.reading = true
+                    self.status = "Waiting for " + target.name + "…"
                     self.read(on: connection)
                 case .failed, .cancelled, .waiting(.tls): self.lost(connection)
                 default: break
@@ -500,43 +627,65 @@ final class HouseLink: ObservableObject {
     }
 
     private func read(on connection: NWConnection) {
-        connection.receive(minimumIncompleteLength: 4, maximumLength: 4) { [weak self, weak connection] data, _, _, error in
-            Task { @MainActor in
-                guard let self, let connection, self.connection === connection else { return }
-                guard error == nil, let data, let length = LinkWire.bodyLength(from: data) else { self.lost(connection); return }
-                self.readBody(length, on: connection)
+        LinkWire.receive(from: connection) { [weak self, weak connection] data in
+            guard let self, let connection, self.connection === connection else { return }
+            guard let data else { self.lost(connection); return }
+            if let value = LinkWire.snapshot(from: data) {
+                self.snapshot = value
+                self.receivedAt = Date()
+                self.connected = true
+                self.peerName = self.target?.name
+                self.legacyAttempt = 0
+                self.recoveryDelay = 2
+                self.status = "Connected to " + (self.peerName ?? "Mac")
+                if Date.now >= self.nextCacheWrite { self.cacheSnapshot() }
+                self.armTimeout(connection)
+            } else {
+                guard let reply = try? JSONDecoder().decode(LinkHistoryResponse.self, from: data),
+                      self.historyClient.receive(reply, byteCount: data.count) else { self.lost(connection); return }
             }
+            self.read(on: connection)
         }
     }
 
-    private func readBody(_ length: Int, on connection: NWConnection) {
-        connection.receive(minimumIncompleteLength: length, maximumLength: length) { [weak self, weak connection] data, _, _, error in
-            Task { @MainActor in
-                guard let self, let connection, self.connection === connection else { return }
-                guard error == nil, let data, data.count == length,
-                      let value = LinkWire.snapshot(from: data)
-                else { self.lost(connection); return }
-                self.snapshot = value
-                self.receivedAt = Date()
-                self.armTimeout(connection)
-                self.read(on: connection)
-            }
-        }
+    private func request(_ query: LinkHistoryRequest) async throws -> LinkHistoryResponse {
+        guard connected, let connection else { throw LinkHistoryError(message: "Reconnect to the Mac to load its history.") }
+        guard snapshot?.supportsHistory == true else { throw LinkHistoryError(message: "Update House Call on the Mac to view its history.") }
+        return try await historyClient.request(query, on: connection)
+    }
+
+    func probeHistory(for serviceID: String, from start: Date, to end: Date, bucketCount: Int = 120) async throws -> [ProbeHistoryBin] {
+        let response = try await request(.probes(id: UUID(), serviceID: serviceID, from: start, to: end, bucketCount: bucketCount))
+        return response.bins ?? []
+    }
+
+    func recentRuns() async throws -> [HouseEvent] {
+        try await request(.runs(id: UUID())).events ?? []
+    }
+
+    func history(for runID: UUID) async throws -> [HouseEvent] {
+        try await request(.run(id: UUID(), runID: runID)).events ?? []
     }
 
     private func lost(_ old: NWConnection) {
         guard connection === old else { return }
+        if connected { cacheSnapshot() }
         closeConnection()
         guard running, target != nil else { return }
+        legacyAttempt += 1
         status = "No live connection · check that this Mac is sharing"
         retry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(6))
-            if !Task.isCancelled { self?.connect() }
+            guard !Task.isCancelled, let self else { return }
+            self.retry = nil
+            self.updateCandidates()
         }
     }
 
     private func closeConnection() {
+        reading = false
         connected = false
+        historyClient.disconnected()
         retry?.cancel()
         retry = nil
         watchdog?.cancel()
@@ -547,8 +696,11 @@ final class HouseLink: ObservableObject {
     }
 
     func stop() {
+        recovery?.cancel()
+        recovery = nil
+        if connected { cacheSnapshot() }
         clearPairing()
-        awaitingPairedShare = false
+        legacyAttempt = 0
         target = nil
         closeConnection()
         for browser in browsers.values { browser.cancel() }

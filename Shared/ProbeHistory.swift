@@ -1,6 +1,6 @@
 import Foundation
 
-struct ProbeHistoryBin: Identifiable, Sendable {
+struct ProbeHistoryBin: Identifiable, Sendable, Codable {
     let start: Date
     let successCount: Int
     let failureCount: Int
