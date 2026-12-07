@@ -2,6 +2,9 @@ import SwiftUI
 
 struct LinkPanel: View {
     @ObservedObject var monitor: HouseMonitor
+    #if os(tvOS)
+    let contentFocus: FocusState<TVContentFocus?>.Binding
+    #endif
     @ObservedObject private var link = HouseLink.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var input = ""
@@ -31,27 +34,44 @@ struct LinkPanel: View {
             }
             #else
             Text("Mac connection").font(.title.bold())
-            if !link.running {
-                Button("Find Macs") {
+            if link.running {
+                Text("Open Apple TV in the House Call sidebar on your Mac, enter this TV’s code, then select the Mac here.")
+                if showCode, let secret = link.secret {
+                    Text(PairingSecret.display(secret))
+                        .font(.system(.title3, design: .monospaced)).bold()
+                        .accessibilityLabel("Pairing code " + secret.map(String.init).joined(separator: " "))
+                }
+            }
+            Button {
+                if link.running {
+                    showCode.toggle()
+                } else {
                     showCode = link.secret == nil
                     link.browse()
                 }
-            } else {
-                Text("Open Apple TV in the House Call sidebar on your Mac, enter this TV’s code, then select the Mac here.")
-                if let secret = link.secret {
-                    if showCode {
-                        Text(PairingSecret.display(secret))
-                            .font(.system(.title3, design: .monospaced)).bold()
-                            .accessibilityLabel("Pairing code " + secret.map(String.init).joined(separator: " "))
-                    }
-                    Button(showCode ? "Hide pairing code" : "Show pairing code") { showCode.toggle() }
+            } label: {
+                if link.running {
+                    Text(showCode ? "Hide pairing code" : "Show pairing code")
+                } else {
+                    Text("Find Macs")
                 }
+            }
+            #if os(tvOS)
+            .focused(contentFocus, equals: .primary)
+            #endif
+            if link.running {
                 ForEach(link.candidates) { candidate in
                     Button { link.select(candidate); showCode = false } label: {
                         Label(candidate.name, systemImage: "desktopcomputer")
                     }
                 }
-                Button("Disconnect") { link.stop(); showCode = false }
+                Button("Disconnect") {
+                    link.stop()
+                    showCode = false
+                    #if os(tvOS)
+                    contentFocus.wrappedValue = .primary
+                    #endif
+                }
             }
             if let snapshot = link.snapshot, let receivedAt = link.receivedAt {
                 TimelineView(.periodic(from: .now, by: 5)) { context in
@@ -78,6 +98,9 @@ struct LinkPanel: View {
                     link.forget()
                     input = ""
                     showCode = false
+                    #if os(tvOS)
+                    contentFocus.wrappedValue = .primary
+                    #endif
                 }
             }
         }

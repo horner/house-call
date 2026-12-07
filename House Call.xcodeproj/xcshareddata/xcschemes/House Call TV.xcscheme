@@ -39,7 +39,19 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E6FBBA24C94F6726DC2A6448"
+               BuildableName = "HouseCallTVUITests.xctest"
+               BlueprintName = "HouseCallTVUITests"
+               ReferencedContainer = "container:House Call.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
+      <CommandLineArguments>
+      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"

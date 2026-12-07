@@ -61,6 +61,17 @@ targets:
       path: Config/TV.entitlements
       properties:
         com.apple.developer.homekit: true
+  HouseCallTVUITests:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources: [TVUITests]
+    dependencies:
+      - target: HouseCallTV
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.housecall.dashboard.uitests
+        PRODUCT_NAME: $(TARGET_NAME)
 schemes:
   House Call Mac:
     build:
@@ -70,3 +81,5 @@ schemes:
     build:
       targets:
         HouseCallTV: all
+    test:
+      targets: [HouseCallTVUITests]

@@ -8,6 +8,26 @@ Open [House Call.xcodeproj](House%20Call.xcodeproj) in Xcode. Choose **House Cal
 
 To install on your own Apple TV, select your development team and a bundle identifier registered for HomeKit. Choose the paired TV as the run destination. Grant Local Network access for discovery and connect Apple Home from the Scenes tab to enable HomeKit.
 
+House Call keeps the Apple TV awake while the dashboard is active so you can watch it hands-free. Leaving the app restores the normal idle timer.
+
+## Navigate with the Apple TV remote
+
+Press **Up** or **Down** in the left menu to preview a page. Press **Right** or the **center button** to move to its first control or device. Press center on a focused button to activate it. During an observation, Right from **Overview** focuses **Mark Siri warning**. One more Right focuses **Finish run**.
+
+On **Scenes**, Right from the menu focuses **Connect Apple Home** or **Disconnect Apple Home**. Once scenes are available, press **Down** to **Details**, then **Right** for **Observe** and **Run scene…**. Finish any current observation in **Timeline** to enable those two actions. Running a scene asks for confirmation.
+
+On **Devices**, each tile represents one Bonjour service. Failed probes and withdrawn advertisements come first, followed by successful connections from slowest to fastest. The tile shows the latest result on the left and the average successful response over the past minute on the right. A dash means the TV recorded no successful response in that minute. The clock shows when the TV last saw the service.
+
+![The four-column Devices page shows failed probes and missing advertisements above the slowest responses.](Docs/apple-tv-devices.png)
+
+Use the arrows to move between tiles. Readings update while you browse, and the tiles keep their positions until you return to the menu. Press **Left** from the first column, a Timeline row, or the leftmost action to return to the current menu item. The remote’s **Back** button returns directly to the menu from any column.
+
+Press **center** on a device to open its response history. Choose a range from **15 minutes** to **30 days** to see when responses slowed and how widely their times varied. Choose **Show outcomes** to graph successful and failed checks over the same period. A gap means this Apple TV had no measurements during that period. **Back** returns to the same tile. [Example probe outcomes](Docs/apple-tv-probe-outcomes.png)
+
+![A device’s response history on Apple TV, with a latency chart and probe statistics.](Docs/apple-tv-device-history.png)
+
+![The Scenes page stays selected in the sidebar while Details has focus in the first scene.](Docs/apple-tv-navigation.png)
+
 ## Investigate Good Morning
 
 1. Open **Overview** on either app. Start an observation named **Good Morning** before speaking to Siri. Starting an observation only marks the recording window.
@@ -34,6 +54,8 @@ On Apple TV, open **Mac mini** and select **Find Macs**. On the Mac, open **Appl
 ## History and development
 
 Each observer writes an independent SQLite database. The Mac stores it at `~/Library/Application Support/House Call/observations.sqlite`. The TV uses its app’s Caches directory, which tvOS can purge. A marked run survives a relaunch while its database is available. Old events expire after 30 days and completed runs expire as a unit. The recent-run picker shows up to 100 runs and each saved timeline loads up to 2,000 events. Pairing shares a recent read-only snapshot. It does not archive TV history on the Mac.
+
+Device history retains up to 30 days of local TCP probes. Older builds saved occasional readings in the timeline. A successful older reading appears on the chart when its name and Bonjour service uniquely identify the tile. Those samples are labeled separately because the earlier timeline recorded only some probes.
 
 Shared observation and persistence code lives in `Shared/`. Platform features live in `Mac/` and `TV/`, and the optional peer connection lives in `Link/`. Use `swift test` for the shared recorder. The [peer link check](Checks/PeerLink.swift) includes a macOS command to test matching and incorrect codes and snapshot delivery over loopback.
 
