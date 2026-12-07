@@ -13,8 +13,9 @@ final class RemoteNavigationTests: XCTestCase {
 
         let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tv-device-'"))
         guard tiles.firstMatch.waitForExistence(timeout: 5) else {
-            XCTAssertTrue(app.descendants(matching: .any)["tv-devices-empty"].exists)
-            throw XCTSkip("This network has no discovered service to open.")
+            let waitingForMac = app.staticTexts["Waiting for Mac diagnostics"].exists
+            XCTAssertTrue(waitingForMac || app.descendants(matching: .any)["tv-devices-empty"].exists)
+            throw XCTSkip("This observer has no service to open.")
         }
         remote.press(.right)
         let focusedTile = tiles.matching(NSPredicate(format: "hasFocus == YES")).firstMatch
@@ -46,11 +47,14 @@ final class RemoteNavigationTests: XCTestCase {
     }
 
     @MainActor
-    func testCenterAndRightEnterPageWithoutActivatingItsPrimaryAction() {
+    func testCenterAndRightEnterPageWithoutActivatingItsPrimaryAction() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
+        if app.descendants(matching: .any)["tv-mac-source"].exists {
+            throw XCTSkip("Standalone controls require an unpaired TV.")
+        }
         let remote = XCUIRemote.shared
 
         let overview = app.buttons["tv-menu-Overview"]
@@ -119,6 +123,46 @@ final class RemoteNavigationTests: XCTestCase {
         assertFocus(findMacs)
         remote.press(.left)
         assertFocus(macMenu)
+    }
+
+    @MainActor
+    func testPairedDashboardShowsMacDiagnosticsAndReadOnlyTimeline() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let source = app.descendants(matching: .any)["tv-mac-source"]
+        guard source.exists else { throw XCTSkip("This TV has no saved pairing.") }
+        let remote = XCUIRemote.shared
+        remote.press(.down)
+        let devices = app.buttons["tv-menu-Devices"]
+        assertFocus(devices)
+        XCTAssertTrue(source.exists)
+        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tv-device-'"))
+        if tiles.firstMatch.exists {
+            remote.press(.right)
+            let selected = tiles.matching(NSPredicate(format: "hasFocus == YES")).firstMatch
+            XCTAssertTrue(selected.waitForExistence(timeout: 5))
+            let selectedID = selected.identifier
+            remote.press(.select)
+            assertFocus(app.buttons["tv-device-history-range-15m"])
+            XCTAssertTrue(source.exists)
+            remote.press(.menu)
+            assertFocus(app.buttons[selectedID])
+            remote.press(.menu)
+            assertFocus(devices)
+        }
+        remote.press(.down)
+        assertFocus(app.buttons["tv-menu-Timeline"])
+        XCTAssertTrue(source.exists)
+        XCTAssertFalse(app.buttons["Observe a run"].exists)
+        XCTAssertFalse(app.buttons["Mark Siri warning"].exists)
+        XCTAssertFalse(app.buttons["Finish run"].exists)
+        remote.press(.right)
+        let action = app.buttons.matching(NSPredicate(
+            format: "label IN %@ AND hasFocus == YES", ["Recorded runs", "Mac connection"]
+        )).firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
     }
 
     @MainActor

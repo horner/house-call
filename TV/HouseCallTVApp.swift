@@ -6,6 +6,7 @@ import UIKit
 struct HouseCallTVApp: App {
     @StateObject private var monitor = HouseMonitor()
     @StateObject private var home = AppleHomeObserver()
+    @ObservedObject private var link = HouseLink.shared
     @Environment(\.scenePhase) private var phase
     @State private var backgroundSince: Date?
 
@@ -17,20 +18,32 @@ struct HouseCallTVApp: App {
                     // The live dashboard stays readable between remote presses.
                     UIApplication.shared.isIdleTimerDisabled = (next == .active)
                     if next == .active {
-                        resume()
-                    } else if next == .background && previous != .background && backgroundSince == nil {
-                        HouseLink.shared.stop()
-                        backgroundSince = Date()
-                        monitor.record(.system, subject: "Apple TV", detail: "Dashboard entered background. Local observation paused.")
+                        link.resumeTrustedLink(monitor)
+                        updateObservation()
+                    } else if next == .background && previous != .background {
+                        link.stop()
+                        if monitor.active {
+                            backgroundSince = Date()
+                            monitor.record(.system, subject: "Apple TV", detail: "Dashboard entered background. Local observation paused.")
+                        }
                         home.suspend()
                         monitor.stop()
                     }
                 }
+                .onChange(of: link.secret != nil) { _, _ in
+                    if phase == .active { updateObservation() }
+                }
         }
     }
 
-    private func resume() {
-        if !monitor.active { monitor.start() }
+    private func updateObservation() {
+        guard link.secret == nil else {
+            home.suspend()
+            monitor.stop()
+            backgroundSince = nil
+            return
+        }
+        monitor.start()
         if let start = backgroundSince {
             monitor.record(.system, subject: "Observation gap",
                 detail: "No TV observations from \(start.formatted(date: .abbreviated, time: .standard)) until now.")
@@ -77,6 +90,7 @@ private struct TVRunPicker: Identifiable {
 struct TVDashboard: View {
     @ObservedObject var monitor: HouseMonitor
     @ObservedObject var home: AppleHomeObserver
+    @ObservedObject private var link = HouseLink.shared
     @State private var page = TVPage.overview
     @FocusState private var menuFocus: TVPage?
     @FocusState private var contentFocus: TVContentFocus?
@@ -95,6 +109,10 @@ struct TVDashboard: View {
     @State private var devicePositions: [ObservedDevice.ID: Int] = [:]
 
     private let deviceColumns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 10), count: 4)
+    private var usesMac: Bool { link.secret != nil }
+    private var observedDevices: [ObservedDevice] { usesMac ? link.snapshot?.devices ?? [] : monitor.devices }
+    private var observedEvents: [HouseEvent] { usesMac ? link.snapshot?.events ?? [] : monitor.events }
+    private var activeRun: UUID? { usesMac ? link.snapshot?.activeRun : monitor.activeRun }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
@@ -103,8 +121,12 @@ struct TVDashboard: View {
                     .font(.system(size: 38, weight: .semibold)).foregroundStyle(TVTheme.green)
                 Text("House Call").font(.system(size: 45, weight: .bold, design: .rounded))
                 Spacer()
-                Label("Apple TV", systemImage: "appletv").font(.system(size: 25, weight: .medium))
-                    .foregroundStyle(TVTheme.secondary)
+                if usesMac {
+                    TVMacSourceStatus(link: link)
+                } else {
+                    Label("Apple TV", systemImage: "appletv").font(.system(size: 25, weight: .medium))
+                        .foregroundStyle(TVTheme.secondary)
+                }
             }
             Divider().overlay(TVTheme.line)
             HStack(alignment: .top, spacing: 28) {
@@ -118,7 +140,7 @@ struct TVDashboard: View {
                     case .scenes: scenes
                     case .link:
                         ScrollView {
-                            LinkPanel(monitor: monitor, contentFocus: $contentFocus)
+                            LinkPanel(monitor: monitor, contentFocus: $contentFocus, returnFocusToMenu: { menuFocus = .link })
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(16)
                         }
@@ -153,7 +175,17 @@ struct TVDashboard: View {
                 devicePositions.removeAll()
             }
         }
-        .onAppear { if displayedRun == nil { displayedRun = monitor.activeRun } }
+        .onAppear { if displayedRun == nil { displayedRun = activeRun } }
+        .onChange(of: link.secret) { _, _ in
+            displayedRun = activeRun
+            historyDevice = nil
+            historyReturnFocus = nil
+            devicePositions.removeAll()
+            runPicker = nil
+            showingRunSheet = false
+            launchScene = nil
+            selectedScene = nil
+        }
         .sheet(isPresented: $showingRunSheet, onDismiss: {
             if startedRunFromSheet {
                 startedRunFromSheet = false
@@ -161,38 +193,19 @@ struct TVDashboard: View {
             }
         }) { runSheet }
         .fullScreenCover(item: $historyDevice, onDismiss: {
-            if let id = historyReturnFocus, monitor.devices.contains(where: { $0.id == id }) {
+            if let id = historyReturnFocus, observedDevices.contains(where: { $0.id == id }) {
                 contentFocus = .device(id)
             } else {
                 contentFocus = firstControl(on: .devices)
             }
             historyReturnFocus = nil
         }) { device in
-            TVDeviceHistory(device: device, monitor: monitor)
+            TVDeviceHistory(device: device, monitor: monitor, link: link, usesMac: usesMac)
         }
         .sheet(item: $runPicker) { picker in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    HStack {
-                        Text("Recorded scene runs").font(.system(size: 48, weight: .semibold))
-                        Spacer()
-                        Button("Done") { runPicker = nil }
-                    }
-                    if picker.runs.isEmpty { Text("No runs recorded yet.") }
-                    ForEach(picker.runs) { run in
-                        Button {
-                            displayedRun = run.runID
-                            runPicker = nil
-                        } label: {
-                            HStack {
-                                Text(run.subject)
-                                Spacer()
-                                Text(run.time.formatted(date: .abbreviated, time: .standard))
-                            }
-                        }.buttonStyle(TVActionStyle())
-                            .accessibilityIdentifier("saved-run-\(run.id.uuidString)")
-                    }
-                }.padding(60)
+            TVRecordedRuns(localRuns: picker.runs, link: link, usesMac: usesMac) { run in
+                displayedRun = run.runID
+                runPicker = nil
             }
         }
         .sheet(item: $selectedScene) { scene in
@@ -250,7 +263,7 @@ struct TVDashboard: View {
                 if case .device = contentFocus {
                     Label("Center for history", systemImage: "smallcircle.filled.circle")
                 }
-                if (contentFocus == .primary || finishFocus) && (page == .timeline || (page == .overview && monitor.activeRun != nil)) {
+                if !usesMac && (contentFocus == .primary || finishFocus) && (page == .timeline || (page == .overview && monitor.activeRun != nil)) {
                     Label("Choose action", systemImage: "arrow.left.and.right")
                 }
                 Label("Menu", systemImage: "arrow.backward")
@@ -264,7 +277,7 @@ struct TVDashboard: View {
     }
 
     private var sortedDevices: [ObservedDevice] {
-        monitor.devices.sorted { lhs, rhs in
+        observedDevices.sorted { lhs, rhs in
             let left = devicePositions[lhs.id] ?? .max
             let right = devicePositions[rhs.id] ?? .max
             return left == right ? ObservedDevice.diagnosticOrder(lhs, rhs) : left < right
@@ -291,44 +304,66 @@ struct TVDashboard: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Home health").font(.system(size: 54, weight: .semibold))
-                HStack(alignment: .top, spacing: 22) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Label("Network services", systemImage: "dot.radiowaves.left.and.right")
-                            .font(.system(size: 25, weight: .medium)).foregroundStyle(TVTheme.secondary)
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text("\(monitor.devices.filter(\.available).count)")
-                                .font(.system(size: 84, weight: .medium, design: .rounded)).monospacedDigit()
-                            Text("advertised").font(.system(size: 31)).foregroundStyle(TVTheme.secondary)
+                if usesMac && link.snapshot == nil {
+                    awaitingMac
+                } else {
+                    HStack(alignment: .top, spacing: 22) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Label("Network services", systemImage: "dot.radiowaves.left.and.right")
+                                .font(.system(size: 25, weight: .medium)).foregroundStyle(TVTheme.secondary)
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text("\(observedDevices.filter(\.available).count)")
+                                    .font(.system(size: 84, weight: .medium, design: .rounded)).monospacedDigit()
+                                Text("advertised").font(.system(size: 31)).foregroundStyle(TVTheme.secondary)
+                            }
+                            Group {
+                                if usesMac {
+                                    Text(link.snapshot?.observing == true ? "Mac monitoring active" : "Mac monitoring paused")
+                                } else {
+                                    Text(monitor.status)
+                                }
+                            }.font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
+                        }.tvCard()
+                        VStack(alignment: .leading, spacing: 15) {
+                            Label("Scene observation", systemImage: "waveform")
+                                .font(.system(size: 25, weight: .medium)).foregroundStyle(TVTheme.secondary)
+                            if usesMac {
+                                Text(activeRun == nil ? "No active Mac run" : "Mac run in progress")
+                                    .font(.system(size: 40, weight: .semibold))
+                                Button("View Mac timeline") { displayedRun = activeRun; openTimeline() }
+                                    .buttonStyle(TVActionStyle()).focused($contentFocus, equals: .primary)
+                            } else {
+                                Text(activeRun == nil ? "Ready to observe" : "Recording a scene")
+                                    .font(.system(size: 40, weight: .semibold))
+                                if activeRun == nil {
+                                    Text("Mark the start, then run your scene as usual.")
+                                        .font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
+                                }
+                                runControls
+                            }
+                        }.tvCard()
+                    }
+                    if !usesMac && !home.unreachable.isEmpty {
+                        Text("Apple Home reports no response").font(.system(size: 33, weight: .semibold))
+                        ForEach(home.unreachable) { accessory in
+                            HStack(spacing: 20) {
+                                Image(systemName: "exclamationmark.circle").foregroundStyle(TVTheme.amber)
+                                Text(accessory.name).font(.system(size: 28, weight: .medium))
+                                Spacer()
+                                Text(accessory.location).font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
+                            }.tvRow().accessibilityElement(children: .combine).focusable()
                         }
-                        Text(monitor.status).font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
-                    }.tvCard()
-                    VStack(alignment: .leading, spacing: 15) {
-                        Label("Scene observation", systemImage: "waveform")
-                            .font(.system(size: 25, weight: .medium)).foregroundStyle(TVTheme.secondary)
-                        Text(monitor.activeRun == nil ? "Ready to observe" : "Recording a scene")
-                            .font(.system(size: 40, weight: .semibold))
-                        if monitor.activeRun == nil {
-                            Text("Mark the start, then run your scene as usual.")
-                                .font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
-                        }
-                        runControls
-                    }.tvCard()
-                }
-                if !home.unreachable.isEmpty {
-                    Text("Apple Home reports no response").font(.system(size: 33, weight: .semibold))
-                    ForEach(home.unreachable) { accessory in
-                        HStack(spacing: 20) {
-                            Image(systemName: "exclamationmark.circle").foregroundStyle(TVTheme.amber)
-                            Text(accessory.name).font(.system(size: 28, weight: .medium))
-                            Spacer()
-                            Text(accessory.location).font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
-                        }.tvRow().accessibilityElement(children: .combine).focusable()
+                    }
+                    Text("Latest observations").font(.system(size: 33, weight: .semibold))
+                    if observedEvents.isEmpty {
+                        if usesMac { empty("No Mac events yet", "Recorded events will appear here as the Mac observes them.") }
+                        else { empty("Waiting for observations", "New events will appear here as the TV observes them.") }
+                    }
+                    ForEach(observedEvents.prefix(4)) { event in EventLine(event: event) }
+                    if !usesMac {
+                        Button("View timeline") { displayedRun = nil; openTimeline() }.buttonStyle(TVActionStyle())
                     }
                 }
-                Text("Latest observations").font(.system(size: 33, weight: .semibold))
-                if monitor.events.isEmpty { empty("Waiting for observations", "New events will appear here as the TV observes them.") }
-                ForEach(monitor.events.prefix(4)) { event in EventLine(event: event) }
-                Button("View timeline") { displayedRun = nil; openTimeline() }.buttonStyle(TVActionStyle())
             }.padding(12)
         }
     }
@@ -338,13 +373,19 @@ struct TVDashboard: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Network devices").font(.system(size: 42, weight: .semibold))
                 Spacer()
-                if !monitor.devices.isEmpty {
-                    Text(monitor.devices.count == 1 ? "1 Bonjour service" : "\(monitor.devices.count) Bonjour services")
+                if !observedDevices.isEmpty {
+                    Text(observedDevices.count == 1 ? "1 Bonjour service" : "\(observedDevices.count) Bonjour services")
                         .font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
                 }
             }.padding(.horizontal, 8)
-            if monitor.devices.isEmpty {
-                empty("Waiting for network services", "Keep House Call open while devices advertise on this LAN.")
+            if usesMac, let snapshot = link.snapshot {
+                Text("Latest results and one-minute averages as of \(snapshot.sampledAt, format: .dateTime.month().day().hour().minute().second()).")
+                    .font(.system(size: 21)).foregroundStyle(TVTheme.secondary).padding(.horizontal, 8)
+            }
+            if usesMac && link.snapshot == nil {
+                awaitingMac
+            } else if observedDevices.isEmpty {
+                empty("Waiting for network services", usesMac ? "Services will appear when the Mac discovers them on its network." : "Keep House Call open while devices advertise on this LAN.")
                     .accessibilityElement(children: .combine).focusable().focused($contentFocus, equals: .primary)
                     .accessibilityIdentifier("tv-devices-empty")
             } else {
@@ -360,8 +401,10 @@ struct TVDashboard: View {
                                     historyDevice = device
                                 } label: {
                                     TVDeviceTile(device: device, now: now,
-                                                 averageMS: monitor.averageProbeMS(for: device.id, at: now),
-                                                 focused: contentFocus == .device(device.id))
+                                                 averageMS: usesMac ? link.snapshot?.averageMSByService?[device.id] : monitor.averageProbeMS(for: device.id, at: now),
+                                                 focused: contentFocus == .device(device.id),
+                                                 snapshotValues: usesMac,
+                                                 reportsAverage: !usesMac || link.snapshot?.averageMSByService != nil)
                                 }
                                 .buttonStyle(TVDeviceTileStyle())
                                 .focused($contentFocus, equals: .device(device.id))
@@ -373,7 +416,7 @@ struct TVDashboard: View {
                 }
             }
         }
-        .onChange(of: monitor.devices.map(\.id)) { previous, _ in
+        .onChange(of: observedDevices.map(\.id)) { previous, _ in
             if !devicePositions.isEmpty {
                 // Preserve the current order and append newcomers in diagnostic order.
                 rememberDevicePositions()
@@ -387,25 +430,35 @@ struct TVDashboard: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Observation timeline").font(.system(size: 48, weight: .semibold))
-                HStack(spacing: 12) {
-                    runControls
-                    Button("Recorded runs") {
-                        runPicker = TVRunPicker(runs: monitor.recentRuns())
-                    }.buttonStyle(TVActionStyle())
-                    if let active = monitor.activeRun, displayedRun != active {
-                        Button("View active run") { displayedRun = active }.buttonStyle(TVActionStyle())
-                    }
-                    if displayedRun != nil {
-                        Button("Show all events") { displayedRun = nil }.buttonStyle(TVActionStyle())
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading).focusSection()
-                if let run = displayedRun {
-                    TVRunTrace(monitor: monitor, runID: run)
+                if usesMac && link.snapshot == nil {
+                    awaitingMac
                 } else {
-                    if monitor.events.isEmpty { empty("No recorded events", "Events appear here as this TV observes them.") }
-                    LazyVStack(spacing: 8) {
-                        ForEach(monitor.events) { event in EventLine(event: event).focusable() }
+                    HStack(spacing: 12) {
+                        if usesMac {
+                            Button("Recorded runs") { runPicker = TVRunPicker(runs: []) }
+                                .buttonStyle(TVActionStyle()).focused($contentFocus, equals: .primary)
+                        } else {
+                            runControls
+                            Button("Recorded runs") { runPicker = TVRunPicker(runs: monitor.recentRuns()) }
+                                .buttonStyle(TVActionStyle())
+                        }
+                        if let active = activeRun, displayedRun != active {
+                            Button("View active run") { displayedRun = active }.buttonStyle(TVActionStyle())
+                        }
+                        if displayedRun != nil {
+                            Button("Show all events") { displayedRun = nil }.buttonStyle(TVActionStyle())
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).focusSection()
+                    if let run = displayedRun {
+                        TVRunTrace(monitor: monitor, link: link, usesMac: usesMac, runID: run).id(run)
+                    } else {
+                        if observedEvents.isEmpty {
+                            empty("No recorded events", usesMac ? "Events appear here as the Mac observes them." : "Events appear here as this TV observes them.")
+                        }
+                        LazyVStack(spacing: 8) {
+                            ForEach(observedEvents) { event in EventLine(event: event).focusable() }
+                        }
                     }
                 }
             }.padding(12)
@@ -421,46 +474,51 @@ struct TVDashboard: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Apple Home scenes").font(.system(size: 48, weight: .semibold))
-                Text(home.status).font(.system(size: 24)).foregroundStyle(TVTheme.secondary)
-                if !home.wasRequested {
-                    Text("Connect to see your scenes and record supported accessory changes alongside network observations.")
-                        .font(.system(size: 26)).foregroundStyle(TVTheme.secondary)
-                }
-                Button(home.wasRequested ? "Disconnect Apple Home" : "Connect Apple Home") {
-                    if home.wasRequested { home.disconnect() } else { home.connect(monitor) }
-                }.buttonStyle(TVActionStyle()).focused($contentFocus, equals: .primary)
-                if home.isConnected && home.scenes.isEmpty {
-                    empty("No scenes exposed", "You can still mark a run from Overview and watch the network timeline.")
-                }
-                if !home.scenes.isEmpty {
-                    if monitor.activeRun != nil {
-                        Text("Finish the current observation in Timeline to observe or run another scene.")
-                            .font(.system(size: 24)).foregroundStyle(TVTheme.secondary)
-                    } else if home.executing != nil {
-                        Text("Waiting for Apple Home to finish the previous scene request.")
-                            .font(.system(size: 24)).foregroundStyle(TVTheme.secondary)
+                if usesMac {
+                    empty("Standalone Apple TV feature", "This TV is displaying the Mac’s diagnostics. Apple Home scene controls are available when this TV observes on its own.")
+                    connectionButton
+                } else {
+                    Text(home.status).font(.system(size: 24)).foregroundStyle(TVTheme.secondary)
+                    if !home.wasRequested {
+                        Text("Connect to see your scenes and record supported accessory changes alongside network observations.")
+                            .font(.system(size: 26)).foregroundStyle(TVTheme.secondary)
                     }
-                }
-                ForEach(home.scenes) { scene in
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(scene.name).font(.system(size: 30, weight: .medium))
-                        Text(scene.homeName).font(.system(size: 21)).foregroundStyle(TVTheme.secondary)
-                        HStack(spacing: 14) {
-                            Button("Details") { selectedScene = scene }
-                                .accessibilityIdentifier("tv-scene-\(scene.id.uuidString)-details")
-                            Button("Observe") {
-                                monitor.beginRun(scene.name)
-                                displayedRun = monitor.activeRun
-                                openTimeline()
-                            }
-                            .disabled(monitor.activeRun != nil)
-                            .accessibilityIdentifier("tv-scene-\(scene.id.uuidString)-observe")
-                            Button("Run scene…") { launchScene = scene }
-                                .disabled(home.executing != nil || monitor.activeRun != nil)
-                                .accessibilityIdentifier("tv-scene-\(scene.id.uuidString)-run")
+                    Button(home.wasRequested ? "Disconnect Apple Home" : "Connect Apple Home") {
+                        if home.wasRequested { home.disconnect() } else { home.connect(monitor) }
+                    }.buttonStyle(TVActionStyle()).focused($contentFocus, equals: .primary)
+                    if home.isConnected && home.scenes.isEmpty {
+                        empty("No scenes exposed", "You can still mark a run from Overview and watch the network timeline.")
+                    }
+                    if !home.scenes.isEmpty {
+                        if monitor.activeRun != nil {
+                            Text("Finish the current observation in Timeline to observe or run another scene.")
+                                .font(.system(size: 24)).foregroundStyle(TVTheme.secondary)
+                        } else if home.executing != nil {
+                            Text("Waiting for Apple Home to finish the previous scene request.")
+                                .font(.system(size: 24)).foregroundStyle(TVTheme.secondary)
                         }
-                        .buttonStyle(TVActionStyle(fillsWidth: true))
-                    }.tvRow().focusSection()
+                    }
+                    ForEach(home.scenes) { scene in
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(scene.name).font(.system(size: 30, weight: .medium))
+                            Text(scene.homeName).font(.system(size: 21)).foregroundStyle(TVTheme.secondary)
+                            HStack(spacing: 14) {
+                                Button("Details") { selectedScene = scene }
+                                    .accessibilityIdentifier("tv-scene-\(scene.id.uuidString)-details")
+                                Button("Observe") {
+                                    monitor.beginRun(scene.name)
+                                    displayedRun = monitor.activeRun
+                                    openTimeline()
+                                }
+                                .disabled(monitor.activeRun != nil)
+                                .accessibilityIdentifier("tv-scene-\(scene.id.uuidString)-observe")
+                                Button("Run scene…") { launchScene = scene }
+                                    .disabled(home.executing != nil || monitor.activeRun != nil)
+                                    .accessibilityIdentifier("tv-scene-\(scene.id.uuidString)-run")
+                            }
+                            .buttonStyle(TVActionStyle(fillsWidth: true))
+                        }.tvRow().focusSection()
+                    }
                 }
             }.padding(12)
         }
@@ -506,7 +564,19 @@ struct TVDashboard: View {
         }.padding(60).frame(maxWidth: 1000)
     }
 
-    private func empty(_ title: String, _ message: String) -> some View {
+    private var awaitingMac: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            empty("Waiting for Mac diagnostics", "Keep House Call open on your paired Mac. Its observations will appear here when it connects.")
+            connectionButton
+        }
+    }
+
+    private var connectionButton: some View {
+        Button("Mac connection") { page = .link; menuFocus = .link }
+            .buttonStyle(TVActionStyle()).focused($contentFocus, equals: .primary)
+    }
+
+    private func empty(_ title: LocalizedStringKey, _ message: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.system(size: 29, weight: .medium))
             Text(message).font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
@@ -514,30 +584,157 @@ struct TVDashboard: View {
     }
 }
 
-private struct TVRunTrace: View {
-    @ObservedObject var monitor: HouseMonitor
-    let runID: UUID
-    @State private var savedEvents: [HouseEvent] = []
+struct TVMacSourceStatus: View {
+    @ObservedObject var link: HouseLink
 
     var body: some View {
-        let live = monitor.events.filter { $0.runID == runID }
-        let known = Set(live.map(\.id))
-        let events = (live + savedEvents.filter { $0.runID == runID && !known.contains($0.id) })
-            .sorted { $0.time > $1.time }
-        return VStack(alignment: .leading, spacing: 15) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("Run summary").font(.system(size: 22, weight: .semibold)).foregroundStyle(TVTheme.green)
-                    Spacer()
-                    if let opening = events.last(where: { $0.kind == .marker && $0.detail == "Observation window opened" }) {
-                        Text(opening.subject).font(.system(size: 22, weight: .semibold)).foregroundStyle(TVTheme.secondary)
-                    }
+        TimelineView(.periodic(from: .now, by: 5)) { context in
+            let name = link.peerName ?? String(localized: "Paired Mac")
+            let fresh = link.connected && link.receivedAt.map { context.date.timeIntervalSince($0) <= 15 } == true
+            VStack(alignment: .trailing, spacing: 2) {
+                Group {
+                    if fresh { Label("Live from \(name)", systemImage: "desktopcomputer") }
+                    else if !link.connected && link.receivedAt != nil { Label("\(name) offline", systemImage: "wifi.slash") }
+                    else if link.receivedAt != nil { Label("Last data from \(name)", systemImage: "clock") }
+                    else { Label("Waiting for \(name)", systemImage: "desktopcomputer") }
+                }.font(.system(size: 25, weight: .semibold)).foregroundStyle(fresh ? TVTheme.green : TVTheme.amber)
+                if let received = link.receivedAt {
+                    Text("Received \(received, format: .dateTime.month().day().hour().minute().second())")
+                        .font(.system(size: 19)).foregroundStyle(TVTheme.secondary)
                 }
-                Text(RunStory(events: events).summary).font(.system(size: 27))
-            }.tvCard()
-            LazyVStack(spacing: 8) { ForEach(events) { EventLine(event: $0).focusable() } }
+            }
+            .lineLimit(2)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("tv-mac-source")
         }
-        .task(id: runID) { savedEvents = monitor.history(for: runID) }
+    }
+}
+
+private struct TVRecordedRuns: View {
+    let localRuns: [HouseEvent]
+    @ObservedObject var link: HouseLink
+    let usesMac: Bool
+    let select: (HouseEvent) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var fetched: [HouseEvent]?
+    @State private var error: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack {
+                    Text(usesMac ? "Recorded Mac runs" : "Recorded scene runs").font(.system(size: 48, weight: .semibold))
+                    Spacer()
+                    Button("Done") { dismiss() }
+                }
+                if let error { Text(verbatim: error).foregroundStyle(TVTheme.secondary) }
+                if let runs = usesMac ? fetched : localRuns {
+                    if runs.isEmpty { Text("No runs recorded yet.") }
+                    ForEach(runs) { run in
+                        Button { select(run) } label: {
+                            HStack {
+                                Text(run.subject)
+                                Spacer()
+                                Text(run.time, format: .dateTime.year().month().day().hour().minute())
+                            }
+                        }.buttonStyle(TVActionStyle()).accessibilityIdentifier("saved-run-\(run.id.uuidString)")
+                    }
+                } else if error == nil {
+                    ProgressView("Loading recorded Mac runs")
+                }
+            }.padding(60)
+        }
+        .task(id: link.tvHistoryAvailability) {
+            guard usesMac else { return }
+            do {
+                let runs = try await link.recentRuns()
+                guard !Task.isCancelled else { return }
+                fetched = runs
+                error = nil
+            } catch {
+                if !Task.isCancelled { self.error = error.localizedDescription }
+            }
+        }
+    }
+}
+
+private struct TVRunTrace: View {
+    private static let eventLimit = 2_000
+    @ObservedObject var monitor: HouseMonitor
+    @ObservedObject var link: HouseLink
+    let usesMac: Bool
+    let runID: UUID
+    @State private var savedEvents: [HouseEvent.ID: HouseEvent] = [:]
+    @State private var hasLoaded = false
+    @State private var loadError: String?
+
+    private struct RunQuery: Equatable {
+        let availability: TVMacHistoryAvailability
+        let macRunIsActive: Bool
+    }
+
+    var body: some View {
+        let live = (usesMac ? link.snapshot?.events ?? [] : monitor.events).filter { $0.runID == runID }
+        let known = Set(live.map(\.id))
+        let events = (live + savedEvents.values.filter { !known.contains($0.id) })
+            .sorted { $0.time > $1.time }.prefix(Self.eventLimit)
+        return VStack(alignment: .leading, spacing: 15) {
+            if let loadError { Text(verbatim: loadError).foregroundStyle(TVTheme.secondary) }
+            if usesMac && events.isEmpty && !hasLoaded {
+                if loadError == nil { ProgressView("Loading Mac run") }
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Run summary").font(.system(size: 22, weight: .semibold)).foregroundStyle(TVTheme.green)
+                        Spacer()
+                        if let opening = events.last(where: { $0.kind == .marker && $0.detail == "Observation window opened" }) {
+                            Text(opening.subject).font(.system(size: 22, weight: .semibold)).foregroundStyle(TVTheme.secondary)
+                        }
+                    }
+                    Text(RunStory(events: Array(events)).summary).font(.system(size: 27))
+                }.tvCard()
+                LazyVStack(spacing: 8) { ForEach(events) { EventLine(event: $0).focusable() } }
+            }
+        }
+        .onChange(of: live.map(\.id), initial: true) { _, _ in
+            // Each Mac snapshot has a rolling event window. Retain events seen by this open trace.
+            if usesMac { remember(live) }
+        }
+        .task(id: RunQuery(availability: link.tvHistoryAvailability, macRunIsActive: usesMac && link.snapshot?.activeRun == runID)) {
+            loadError = nil
+            do {
+                let events = usesMac ? try await link.history(for: runID) : monitor.history(for: runID)
+                guard !Task.isCancelled else { return }
+                remember(events)
+                hasLoaded = true
+            } catch {
+                if !Task.isCancelled { loadError = error.localizedDescription }
+            }
+        }
+    }
+
+    private func remember(_ events: [HouseEvent]) {
+        let additions = events.filter { $0.runID == runID && savedEvents[$0.id] == nil }
+        guard !additions.isEmpty else { return }
+        var updated = savedEvents
+        for event in additions { updated[event.id] = event }
+        if updated.count > Self.eventLimit {
+            for event in updated.values.sorted(by: { $0.time > $1.time }).dropFirst(Self.eventLimit) {
+                updated.removeValue(forKey: event.id)
+            }
+        }
+        savedEvents = updated
+    }
+}
+
+enum TVMacHistoryAvailability: Hashable {
+    case offline, unsupported, available
+}
+
+extension HouseLink {
+    var tvHistoryAvailability: TVMacHistoryAvailability {
+        guard connected else { return .offline }
+        return snapshot?.supportsHistory == true ? .available : .unsupported
     }
 }
 

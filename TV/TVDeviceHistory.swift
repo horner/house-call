@@ -55,12 +55,19 @@ private struct ProbeChartData {
 struct TVDeviceHistory: View {
     let device: ObservedDevice
     @ObservedObject var monitor: HouseMonitor
+    @ObservedObject var link: HouseLink
+    let usesMac: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var range = ProbeRange.quarterHour
     @State private var showOutcomes = false
     @State private var history: ProbeChartData?
     @State private var loadError: String?
     @FocusState private var focusedRange: ProbeRange?
+
+    private struct Query: Hashable {
+        let range: ProbeRange
+        let macAvailability: TVMacHistoryAvailability
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -69,14 +76,20 @@ struct TVDeviceHistory: View {
                     Text(verbatim: device.name)
                         .font(.system(size: 46, weight: .semibold, design: .rounded))
                         .lineLimit(2).accessibilityIdentifier("tv-device-history-title")
-                    Text("\(device.service) · Observed by this Apple TV")
+                    Group {
+                        if usesMac { Text(verbatim: device.service) }
+                        else { Text("\(device.service) · Observed by this Apple TV") }
+                    }
                         .font(.system(size: 23)).foregroundStyle(TVTheme.secondary)
                 }
                 Spacer(minLength: 8)
-                let current = monitor.devices.first { $0.id == device.id } ?? device
+                if usesMac { TVMacSourceStatus(link: link) }
+                let devices = usesMac ? link.snapshot?.devices ?? [] : monitor.devices
+                let current = devices.first { $0.id == device.id } ?? device
                 metric("Latest result", current.currentLatencyMS.map { latency($0) } ?? Text(LocalizedStringKey(current.presence.label)))
                     .accessibilityIdentifier("tv-device-history-latest")
-                metric("Past minute average", latency(monitor.averageProbeMS(for: device.id, at: .now)))
+                let average = usesMac ? link.snapshot?.averageMSByService?[device.id] : monitor.averageProbeMS(for: device.id, at: .now)
+                metric(usesMac ? "Snapshot 1-min average" : "Past minute average", latency(average))
                     .accessibilityIdentifier("tv-device-history-average")
             }
             HStack(spacing: 16) {
@@ -97,11 +110,12 @@ struct TVDeviceHistory: View {
                 Button("Done") { dismiss() }.accessibilityIdentifier("tv-device-history-done")
             }
             .font(.system(size: 24)).focusSection()
-            if let loadError {
-                message("History unavailable", Text(verbatim: loadError))
-            } else if let history, history.range == range {
+            if let history, history.range == range {
+                if let loadError {
+                    Text("Showing the last loaded range. \(loadError)").font(.system(size: 21)).foregroundStyle(TVTheme.amber)
+                }
                 if history.bins.isEmpty {
-                    message("No probes in this range", Text("Choose a longer range or leave House Call open while this service is advertised."))
+                    message("No probes in this range", usesMac ? Text("Choose a longer range or leave House Call monitoring on the Mac.") : Text("Choose a longer range or leave House Call open while this service is advertised."))
                         .accessibilityIdentifier("tv-device-history-empty")
                 } else {
                     graph(history)
@@ -125,6 +139,8 @@ struct TVDeviceHistory: View {
                             .font(.system(size: 21)).foregroundStyle(TVTheme.secondary)
                     }
                 }
+            } else if let loadError {
+                message("History unavailable", Text(verbatim: loadError))
             } else {
                 ProgressView("Loading response history").frame(maxWidth: .infinity)
             }
@@ -136,14 +152,19 @@ struct TVDeviceHistory: View {
         .background(TVTheme.ink.ignoresSafeArea())
         .defaultFocus($focusedRange, .quarterHour)
         .onExitCommand { dismiss() }
-        .task(id: range) {
+        .task(id: Query(range: range, macAvailability: link.tvHistoryAvailability)) {
             let selected = range
+            loadError = nil
             while !Task.isCancelled {
-                let end = Date.now
+                let end = usesMac ? link.snapshot?.sampledAt ?? .now : .now
                 let start = end.addingTimeInterval(-selected.duration)
                 do {
-                    let bins = try await monitor.probeHistory(for: device.id, from: start, to: end,
-                                                              bucketCount: selected.bucketCount)
+                    let bins: [ProbeHistoryBin]
+                    if usesMac {
+                        bins = try await link.probeHistory(for: device.id, from: start, to: end, bucketCount: selected.bucketCount)
+                    } else {
+                        bins = try await monitor.probeHistory(for: device.id, from: start, to: end, bucketCount: selected.bucketCount)
+                    }
                     guard !Task.isCancelled else { return }
                     history = ProbeChartData(range: selected, interval: start...end, bins: bins)
                     loadError = nil
@@ -151,6 +172,7 @@ struct TVDeviceHistory: View {
                     guard !Task.isCancelled else { return }
                     loadError = error.localizedDescription
                 }
+                if usesMac && link.tvHistoryAvailability != .available { return }
                 do { try await Task.sleep(for: .seconds(15)) } catch { return }
             }
         }

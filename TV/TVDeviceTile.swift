@@ -11,6 +11,8 @@ struct TVDeviceTile: View {
     let now: Date
     let averageMS: Double?
     let focused: Bool
+    var snapshotValues = false
+    var reportsAverage = true
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
 
@@ -50,7 +52,7 @@ struct TVDeviceTile: View {
                 Image(systemName: "exclamationmark.circle").accessibilityHidden(true)
             }
             if let current {
-                Text("Now \(current)").monospacedDigit()
+                (snapshotValues ? Text("Last \(current)") : Text("Now \(current)")).monospacedDigit()
                     .accessibilityLabel(Text("Latest response \(current)"))
             } else {
                 Text(LocalizedStringKey(device.presence.label))
@@ -58,9 +60,12 @@ struct TVDeviceTile: View {
         }
         .foregroundStyle(focused ? TVTheme.ink : problem ? TVTheme.amber : TVTheme.paper)
         let average = averageMS.map(latency)
+        let missingAverage = if !reportsAverage { Text("One-minute average unavailable from this Mac") }
+            else if snapshotValues { Text("No successful responses in the sampled minute") }
+            else { Text("No successful responses in the last minute") }
         let averageText = Text("1m avg \(average ?? Text(verbatim: "—"))")
             .monospacedDigit()
-            .accessibilityLabel(average.map { Text("One-minute average \($0)") } ?? Text("No successful responses in the last minute"))
+            .accessibilityLabel(average.map { Text("One-minute average \($0)") } ?? missingAverage)
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {

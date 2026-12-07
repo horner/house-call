@@ -14,7 +14,7 @@ House Call helps people investigate slow Apple Home scenes from a Mac or Apple T
 - Preserve the observer, source, and timestamp of each measurement. A Bonjour withdrawal, a TCP timeout, and a HomeKit reachability change describe different events. A gap in observations leaves the scene outcome unknown.
 - Starting an observation opens a recording window. Require explicit user confirmation to run a scene or shortcut.
 - Keep Mac packet capture bounded by time and packet count. Store only packet metadata. Ordinary monitoring must continue when capture permission is denied.
-- Keep each device’s history local. Label paired Mac snapshots with their origin and receipt time so a TV user can distinguish them from its own observations.
+- Keep each observer’s history local. A paired TV reads live measurements and history from its saved Mac. Label the origin and receipt time, and resume standalone TV observation only after the pairing is forgotten.
 
 ## Native UI
 
