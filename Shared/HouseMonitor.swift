@@ -14,13 +14,15 @@ final class HouseMonitor: ObservableObject {
     private var store: ObservationStore?
     private var browserErrors: [String: String] = [:]
     private var lastSavedProbe: [String: Date] = [:]
+    private var recentProbes = RecentProbeWindow()
     private var pruneAfter = Date.now.addingTimeInterval(3600)
 
     init(storageURL: URL? = nil) {
         do {
             let db = try ObservationStore(url: storageURL ?? ObservationStore.defaultURL())
             store = db
-            try db.prune(olderThan: Date.now.addingTimeInterval(-30 * 86400))
+            try db.prune(olderThan: Date.now.addingTimeInterval(-ObservationStore.retention))
+            recentProbes = try db.recentProbeWindow(at: .now)
             events = try db.recent()
             devices = try db.devices().map { previous in
                 var device = previous
@@ -31,8 +33,8 @@ final class HouseMonitor: ObservableObject {
             }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             activeRun = try db.activeRun()
         } catch { storageFailure(error) }
-        observer.servicesChanged = { [weak self] type, services in self?.discover(type, services) }
-        observer.probeFinished = { [weak self] id, ms, error in self?.probe(id, ms, error) }
+        observer.servicesChanged = { [weak self] type, services in self?.updateServices(type, services) }
+        observer.probeFinished = { [weak self] id, ms, error in self?.recordProbe(for: id, milliseconds: ms, failure: error) }
         observer.stateChanged = { [weak self] type, error in
             guard let self else { return }
             self.browserErrors[type] = error
@@ -111,7 +113,7 @@ final class HouseMonitor: ObservableObject {
         do {
             try store?.add(event)
             if Date.now >= pruneAfter {
-                try store?.prune(olderThan: Date.now.addingTimeInterval(-30 * 86400))
+                try store?.prune(olderThan: Date.now.addingTimeInterval(-ObservationStore.retention))
                 pruneAfter = Date.now.addingTimeInterval(3600)
             }
         } catch { storageFailure(error) }
@@ -129,13 +131,31 @@ final class HouseMonitor: ObservableObject {
         return events.filter { $0.runID == run }
     }
 
+    func averageProbeMS(for serviceID: String, at now: Date = .now) -> Double? {
+        recentProbes.average(for: serviceID, at: now)
+    }
+
+    func probeHistory(for serviceID: String, from start: Date, to end: Date, bucketCount: Int = 120) async throws -> [ProbeHistoryBin] {
+        guard let url = store?.url else { throw StoreError(message: "Probe history is unavailable.") }
+        let query = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
+            let reader = try ObservationStore(url: url, readOnly: true)
+            return try reader.probeHistory(for: serviceID, from: start, to: end, bucketCount: bucketCount)
+        }
+        return try await withTaskCancellationHandler {
+            try await query.value
+        } onCancel: {
+            query.cancel()
+        }
+    }
+
     private func publish(_ event: HouseEvent) {
         let position = events.firstIndex(where: { $0.time <= event.time }) ?? events.count
         events.insert(event, at: position)
         if events.count > 500 { events.removeLast(events.count - 500) }
     }
 
-    private func discover(_ type: String, _ found: [LANObserver.Service]) {
+    func updateServices(_ type: String, _ found: [LANObserver.Service]) {
         let ids = Set(found.map(\.id))
         for index in devices.indices where devices[index].service == type && devices[index].available && !ids.contains(devices[index].id) {
             devices[index].available = false
@@ -162,20 +182,25 @@ final class HouseMonitor: ObservableObject {
         devices.sort { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
     }
 
-    private func probe(_ id: String, _ elapsed: Double?, _ failure: String?) {
+    func recordProbe(for id: String, milliseconds elapsed: Double?, failure: String? = nil, at now: Date = .now) {
         guard let i = devices.firstIndex(where: { $0.id == id }), devices[i].available else { return }
+        recentProbes.record(for: id, at: now, milliseconds: elapsed)
+        do { try store?.addProbe(for: id, at: now, milliseconds: elapsed, failure: failure) }
+        catch { storageFailure(error) }
         let prior = devices[i].presence
         let presence: DevicePresence = elapsed == nil ? .connectionFailed : .responding
         devices[i].presence = presence
         devices[i].latencyMS = elapsed
-        if elapsed != nil { devices[i].lastSeen = .now }
-        let now = Date.now
-        // Record every probe during a marked run, plus transitions and one baseline sample per minute.
+        if elapsed != nil { devices[i].lastSeen = now }
+        // Keep the timeline readable. The dedicated history above holds every completed probe.
         if activeRun != nil || prior != presence || now.timeIntervalSince(lastSavedProbe[id] ?? .distantPast) >= 60 {
             lastSavedProbe[id] = now
             persist(devices[i])
-            record(.reachability, subject: devices[i].name,
-                   detail: failure ?? "Connected to advertised \(devices[i].service) service.", milliseconds: elapsed)
+            let service = devices[i].service
+            let detail = elapsed == nil
+                ? failure ?? "Could not connect to advertised \(service) service."
+                : "Connected to advertised \(service) service."
+            record(.reachability, subject: devices[i].name, detail: detail, milliseconds: elapsed, at: now)
         }
     }
 

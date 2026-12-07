@@ -24,7 +24,9 @@
 		5F797E3F33495385EE2F6056 /* DashboardStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73711C46338D151B4B27A67 /* DashboardStyle.swift */; };
 		6088E96112015086A221B327 /* LinkPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */; };
 		62F830A04159721E969986D8 /* HouseCallTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FC20BC13AF81DFF26E21549 /* HouseCallTVApp.swift */; };
+		656CCD4C5BE4EBEA5264E68C /* ProbeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DD28DCE50487375CFEA6319 /* ProbeHistory.swift */; };
 		77F7023FFD113F6E85DCB50E /* ObservationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35E9FE447A00E0B489C17DDC /* ObservationStore.swift */; };
+		84EBDA9716D3C32AD1B929AA /* ProbeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DD28DCE50487375CFEA6319 /* ProbeHistory.swift */; };
 		8627E019914936B10EBDC86C /* RunStory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F012F686D4F8F41B89BF7CE /* RunStory.swift */; };
 		8774F7F3EDD42B54EEECE485 /* ObservationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35E9FE447A00E0B489C17DDC /* ObservationStore.swift */; };
 		95A5CF0F491873EB2F80D683 /* LinkPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */; };
@@ -44,6 +46,7 @@
 		2186AE694925BB01C4F799DA /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		338FD70BA69E6F6830BC17D2 /* CaptureBridge.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = CaptureBridge.c; sourceTree = "<group>"; };
 		35E9FE447A00E0B489C17DDC /* ObservationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservationStore.swift; sourceTree = "<group>"; };
+		3DD28DCE50487375CFEA6319 /* ProbeHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeHistory.swift; sourceTree = "<group>"; };
 		4226495A1D610FE9F917EA04 /* AppleHomeObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleHomeObserver.swift; sourceTree = "<group>"; };
 		45A232EE4E69362F15B209C6 /* PacketCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketCapture.swift; sourceTree = "<group>"; };
 		48AD0E4094C8B43E3CE287DD /* libpcap.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libpcap.tbd; path = usr/lib/libpcap.tbd; sourceTree = SDKROOT; };
@@ -181,6 +184,7 @@
 				843703CD39650758D95F918C /* LANObserver.swift */,
 				E1DB806085715E91B2EF9A0D /* Observation.swift */,
 				35E9FE447A00E0B489C17DDC /* ObservationStore.swift */,
+				3DD28DCE50487375CFEA6319 /* ProbeHistory.swift */,
 				6F012F686D4F8F41B89BF7CE /* RunStory.swift */,
 			);
 			path = Shared;
@@ -301,6 +305,7 @@
 				8774F7F3EDD42B54EEECE485 /* ObservationStore.swift in Sources */,
 				496CA0BDEAF9D23677C812A3 /* PacketCapture.swift in Sources */,
 				F88C60F4B98F6756142D70C1 /* PacketPanel.swift in Sources */,
+				656CCD4C5BE4EBEA5264E68C /* ProbeHistory.swift in Sources */,
 				3506EF12EAAC12912FA53EB6 /* RunStory.swift in Sources */,
 				28A5585387BCBAB22E323345 /* ShortcutPanel.swift in Sources */,
 			);
@@ -318,6 +323,7 @@
 				6088E96112015086A221B327 /* LinkPanel.swift in Sources */,
 				B0B3E57D953B8D264DFCD87C /* Observation.swift in Sources */,
 				77F7023FFD113F6E85DCB50E /* ObservationStore.swift in Sources */,
+				84EBDA9716D3C32AD1B929AA /* ProbeHistory.swift in Sources */,
 				8627E019914936B10EBDC86C /* RunStory.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
