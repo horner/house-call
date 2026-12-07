@@ -23,6 +23,7 @@
 		496CA0BDEAF9D23677C812A3 /* PacketCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45A232EE4E69362F15B209C6 /* PacketCapture.swift */; };
 		4E492E6553C420567C854CF3 /* RemoteNavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B4A42DA7FA2A359CF5EF291 /* RemoteNavigationTests.swift */; };
 		51380A31B3AD7B424A6510A2 /* HouseLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F9240BFE7FEFC48300AFC6 /* HouseLink.swift */; };
+		524F54DB1C18C7FD68E1966E /* TVRemoteActivityObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70025DEA749A5EB4170E720 /* TVRemoteActivityObserver.swift */; };
 		5648F67951474243687D1D8D /* TVDeviceSeenTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7943E4E53760AD49459B7434 /* TVDeviceSeenTime.swift */; };
 		5F797E3F33495385EE2F6056 /* DashboardStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73711C46338D151B4B27A67 /* DashboardStyle.swift */; };
 		6088E96112015086A221B327 /* LinkPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */; };
@@ -90,6 +91,7 @@
 		E1DB806085715E91B2EF9A0D /* Observation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Observation.swift; sourceTree = "<group>"; };
 		E47531F5AB9BEB056C34195E /* HouseCallApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseCallApp.swift; sourceTree = "<group>"; };
 		E73711C46338D151B4B27A67 /* DashboardStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardStyle.swift; sourceTree = "<group>"; };
+		F70025DEA749A5EB4170E720 /* TVRemoteActivityObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVRemoteActivityObserver.swift; sourceTree = "<group>"; };
 		F85EA41826A525D07B318977 /* CaptureBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CaptureBridge.h; sourceTree = "<group>"; };
 		F9717707CC5E2CE493179413 /* DevicePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePanel.swift; sourceTree = "<group>"; };
 		F9F9240BFE7FEFC48300AFC6 /* HouseLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseLink.swift; sourceTree = "<group>"; };
@@ -125,6 +127,7 @@
 				3A8AF240B52D6B56818F70FC /* TVDeviceHistory.swift */,
 				7943E4E53760AD49459B7434 /* TVDeviceSeenTime.swift */,
 				2A98CE43C30056B12B003402 /* TVDeviceTile.swift */,
+				F70025DEA749A5EB4170E720 /* TVRemoteActivityObserver.swift */,
 			);
 			path = TV;
 			sourceTree = "<group>";
@@ -403,6 +406,7 @@
 				8E40EA4456C822E06AC7F4DF /* TVDeviceHistory.swift in Sources */,
 				5648F67951474243687D1D8D /* TVDeviceSeenTime.swift in Sources */,
 				BD9C22365CDCDE0A9A0FBF8D /* TVDeviceTile.swift in Sources */,
+				524F54DB1C18C7FD68E1966E /* TVRemoteActivityObserver.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

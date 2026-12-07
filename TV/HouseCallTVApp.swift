@@ -13,6 +13,7 @@ struct HouseCallTVApp: App {
     var body: some Scene {
         WindowGroup {
             TVDashboard(monitor: monitor, home: home)
+                .background(TVRemoteActivityObserver())
                 .preferredColorScheme(.dark)
                 .onChange(of: phase, initial: true) { previous, next in
                     // The live dashboard stays readable between remote presses.

@@ -8,7 +8,7 @@ Open [House Call.xcodeproj](House%20Call.xcodeproj) in Xcode. Choose **House Cal
 
 To install on your own Apple TV, select your development team and a bundle identifier registered for HomeKit. Choose the paired TV as the run destination. Grant Local Network access for discovery and connect Apple Home from the Scenes tab to enable HomeKit.
 
-House Call keeps the Apple TV awake while the dashboard is active so you can watch it hands-free. Leaving the app restores the normal idle timer.
+House Call asks tvOS to keep the dashboard awake for hands-free viewing. If the picture dims, press **Back** (**Menu** on an older remote) once to renew that request. The button also performs its usual navigation. The first arrow or clickpad input after 30 seconds without input renews the request too. Leaving House Call restores the normal idle timer. The television controls its own panel brightness.
 
 ## Navigate with the Apple TV remote
 
