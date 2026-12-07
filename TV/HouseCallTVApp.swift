@@ -19,6 +19,7 @@ struct HouseCallTVApp: App {
                     if next == .active {
                         resume()
                     } else if next == .background && previous != .background && backgroundSince == nil {
+                        HouseLink.shared.stop()
                         backgroundSince = Date()
                         monitor.record(.system, subject: "Apple TV", detail: "Dashboard entered background. Local observation paused.")
                         home.suspend()

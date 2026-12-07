@@ -2,6 +2,7 @@ import Foundation
 import Combine
 import Network
 import Security
+import CryptoKit
 
 struct LinkedSnapshot: Codable {
     let version: Int
@@ -15,15 +16,14 @@ struct LinkedSnapshot: Codable {
 struct LinkCandidate: Identifiable {
     let name: String
     let endpoint: NWEndpoint
-    var id: String { name }
+    let isPairingInvitation: Bool
+    let pairingID: String?
+    var id: String { (isPairingInvitation ? "pair:" : "share:") + name }
 }
 
 enum PairingSecret {
-    // Twenty independently chosen base-32 characters carry 100 bits of entropy.
+    // Keep the 100-bit base-32 format used by saved TLS pairings.
     static let alphabet = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
-    static func make() -> String {
-        String((0..<20).map { _ in alphabet.randomElement()! })
-    }
 
     static func normalize(_ input: String) -> String? {
         let value = input.uppercased().filter { !$0.isWhitespace && !"-–—".contains($0) }
@@ -31,20 +31,24 @@ enum PairingSecret {
         return value
     }
 
-    static func display(_ value: String) -> String {
-        let letters = Array(value)
-        return stride(from: 0, to: letters.count, by: 4).map {
-            String(letters[$0..<min($0 + 4, letters.count)])
-        }.joined(separator: " – ")
-    }
-
     private static var query: [String: Any] {
-        [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "HouseCall") + ".live-link",
-            kSecAttrAccount as String: "paired-reader",
-            kSecUseDataProtectionKeychain as String: true
+            kSecAttrAccount as String: "paired-reader"
         ]
+        #if os(macOS)
+        // Locally signed Mac builds use the login keychain. A team-signed app with a
+        // data-protection access group keeps using its existing keychain item.
+        if let task = SecTaskCreateFromSelf(nil),
+           SecTaskCopyValueForEntitlement(task, "com.apple.application-identifier" as CFString, nil) != nil
+           || SecTaskCopyValueForEntitlement(task, "keychain-access-groups" as CFString, nil) != nil {
+            query[kSecUseDataProtectionKeychain as String] = true
+        }
+        #else
+        query[kSecUseDataProtectionKeychain as String] = true
+        #endif
+        return query
     }
 
     static func load() -> String? {
@@ -66,7 +70,9 @@ enum PairingSecret {
         if status != errSecItemNotFound { return status == errSecSuccess }
         var q = query
         q[kSecValueData as String] = data
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        if q[kSecUseDataProtectionKeychain as String] != nil {
+            q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        }
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
@@ -78,6 +84,12 @@ enum PairingSecret {
 enum LinkWire {
     static let service = "_housecall-peer._tcp"
     static let maxBytes = 512 * 1024
+
+    // Discovery hint only. The snapshot connection still has to authenticate with TLS.
+    static func pairingID(for secret: String) -> String {
+        let context = Data(("House Call Bonjour pairing identifier v1\n" + secret).utf8)
+        return Data(SHA256.hash(data: context).prefix(16)).base64EncodedString()
+    }
     static func parameters(secret: String) -> NWParameters {
         let tls = NWProtocolTLS.Options()
         let options = tls.securityProtocolOptions
@@ -131,6 +143,12 @@ final class HouseLink: ObservableObject {
     @Published private(set) var snapshot: LinkedSnapshot?
     @Published private(set) var receivedAt: Date?
     @Published private(set) var readers = 0
+    @Published private(set) var isPairing = false
+    @Published private(set) var comparisonCode: String?
+    @Published private(set) var pairingPeerName: String?
+    @Published private(set) var locallyApproved = false
+    private var attemptID: UUID?
+    private var comparison: DisplayPairing?
     private(set) weak var monitor: HouseMonitor?
 
     func attach(_ monitor: HouseMonitor) { self.monitor = monitor }
@@ -149,16 +167,122 @@ final class HouseLink: ObservableObject {
         PairingSecret.forget()
     }
 
+    func approvePairing() {
+        guard comparisonCode != nil, let comparison, !locallyApproved else { return }
+        locallyApproved = true
+        comparison.confirm()
+    }
+
+    func cancelPairing() {
+        guard isPairing else { return }
+        clearPairing()
+        status = "Pairing cancelled"
+    }
+
+    private func clearPairing() {
+        attemptID = nil
+        comparison?.cancel()
+        comparison = nil
+        #if os(macOS) || targetEnvironment(macCatalyst)
+        closeInvitation()
+        #endif
+        isPairing = false
+        comparisonCode = nil
+        locallyApproved = false
+        pairingPeerName = nil
+    }
+
+    private func compare(on connection: NWConnection, role: DisplayPairing.Role, peerName: String?) {
+        let attempt = UUID()
+        attemptID = attempt
+        pairingPeerName = peerName
+        isPairing = true
+        status = "Preparing comparison…"
+        let session = DisplayPairing(connection: connection, role: role, onCode: { [weak self] code in
+            guard let self, self.attemptID == attempt else { return }
+            self.comparisonCode = code
+            self.status = "Compare both screens"
+        }, onPaired: { [weak self] value in
+            guard let self, self.attemptID == attempt else { return }
+            self.comparison = nil
+            self.clearPairing()
+            #if os(macOS) || targetEnvironment(macCatalyst)
+            self.share(with: value)
+            #else
+            self.storeSecret(value)
+            self.snapshot = nil
+            self.receivedAt = nil
+            self.awaitingPairedShare = true
+            self.status = "Paired. Waiting for the Mac to start sharing…"
+            self.updateCandidates()
+            #endif
+        }, onCancel: { [weak self] in
+            guard let self, self.attemptID == attempt else { return }
+            self.comparison = nil
+            self.clearPairing()
+            self.status = "Pairing ended. Start a new comparison on the Mac to try again."
+        })
+        comparison = session
+        session.start()
+    }
+
     #if os(macOS) || targetEnvironment(macCatalyst)
+    private var invitation: NWListener?
+    private var invitationTimeout: Task<Void, Never>?
     private var listener: NWListener?
     private var connections: [UUID: NWConnection] = [:]
     private var readyIDs = Set<UUID>()
     private var outstanding = Set<UUID>()
     private var ticks: Task<Void, Never>?
 
+    func startPairing() {
+        stop()
+        do {
+            let invite = try NWListener(using: .tcp)
+            invitation = invite
+            invite.service = NWListener.Service(type: DisplayPairing.service)
+            isPairing = true
+            status = "Waiting for an Apple TV…"
+            invite.newConnectionHandler = { [weak self, weak invite] connection in
+                Task { @MainActor in
+                    guard let self, let invite, self.invitation === invite else { connection.cancel(); return }
+                    self.closeInvitation()
+                    self.compare(on: connection, role: .mac, peerName: nil)
+                }
+            }
+            invite.stateUpdateHandler = { [weak self, weak invite] state in
+                Task { @MainActor in
+                    guard let self, let invite, self.invitation === invite else { return }
+                    switch state {
+                    case .waiting(let error): self.status = "Waiting for network · " + error.localizedDescription
+                    case .ready: self.status = "Waiting for an Apple TV…"
+                    case .failed(let error):
+                        self.clearPairing()
+                        self.status = "Pairing unavailable · " + error.localizedDescription
+                    default: break
+                    }
+                }
+            }
+            invite.start(queue: .main)
+            invitationTimeout = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(120))
+                guard !Task.isCancelled, let self else { return }
+                self.clearPairing()
+                self.status = "Pairing invitation expired"
+            }
+        } catch { status = "Unable to start pairing · " + error.localizedDescription }
+    }
+
+    private func closeInvitation() {
+        invitationTimeout?.cancel()
+        invitationTimeout = nil
+        invitation?.cancel()
+        invitation = nil
+    }
+
     func share(with value: String) {
         guard let normalized = PairingSecret.normalize(value) else {
-            status = "Enter all five groups from the Apple TV."
+            status = "Saved pairing is invalid. Pair with the Apple TV again."
             return
         }
         stop()
@@ -166,7 +290,8 @@ final class HouseLink: ObservableObject {
         do {
             let listener = try NWListener(using: LinkWire.parameters(secret: normalized))
             self.listener = listener
-            listener.service = NWListener.Service(type: LinkWire.service)
+            listener.service = NWListener.Service(type: LinkWire.service,
+                                                  txtRecord: NWTXTRecord(["pair-id": LinkWire.pairingID(for: normalized)]))
             running = true
             status = "Starting sharing…"
             listener.stateUpdateHandler = { [weak self, weak listener] state in
@@ -254,6 +379,7 @@ final class HouseLink: ObservableObject {
     }
 
     func stop() {
+        clearPairing()
         ticks?.cancel()
         ticks = nil
         listener?.cancel()
@@ -264,34 +390,43 @@ final class HouseLink: ObservableObject {
     }
 
     #else
-    private var browser: NWBrowser?
+    private var browsers: [String: NWBrowser] = [:]
+    private var discoveries: [String: [LinkCandidate]] = [:]
+    private var awaitingPairedShare = false
     private var connection: NWConnection?
     private var target: LinkCandidate?
     private var retry: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
 
     func browse() {
-        if secret == nil { storeSecret(PairingSecret.make()) }
-        guard browser == nil else { return }
-        let browser = NWBrowser(for: .bonjour(type: LinkWire.service, domain: nil), using: .tcp)
-        self.browser = browser
+        guard !running else { return }
         running = true
-        status = "Looking for a sharing Mac…"
+        status = "Looking for Macs…"
+        search(for: DisplayPairing.service)
+        search(for: LinkWire.service)
+    }
+
+    private func search(for service: String) {
+        let browser = NWBrowser(for: .bonjourWithTXTRecord(type: service, domain: "local."), using: .tcp)
+        browsers[service] = browser
         browser.browseResultsChangedHandler = { [weak self, weak browser] results, _ in
             Task { @MainActor in
-                guard let self, let browser, self.browser === browser else { return }
-                self.candidates = results.compactMap { result in
-                    guard case let .service(name, _, _, _) = result.endpoint else { return nil }
-                    return LinkCandidate(name: name, endpoint: result.endpoint)
-                }.sorted { $0.name < $1.name }
-                if let target = self.target, let updated = self.candidates.first(where: { $0.id == target.id }) {
-                    self.target = updated
+                guard let self, let browser, self.browsers[service] === browser else { return }
+                var found: [String: LinkCandidate] = [:]
+                for result in results {
+                    guard case let .service(name, type, domain, _) = result.endpoint else { continue }
+                    var pairingID: String?
+                    if case let .bonjour(record) = result.metadata { pairingID = record["pair-id"] }
+                    found[name] = LinkCandidate(name: name, endpoint: .service(name: name, type: type, domain: domain, interface: nil),
+                                                isPairingInvitation: service == DisplayPairing.service, pairingID: pairingID ?? found[name]?.pairingID)
                 }
+                self.discoveries[service] = Array(found.values)
+                self.updateCandidates()
             }
         }
         browser.stateUpdateHandler = { [weak self, weak browser] state in
             Task { @MainActor in
-                guard let self, let browser, self.browser === browser else { return }
+                guard let self, let browser, self.browsers[service] === browser else { return }
                 if case .failed(let error) = state {
                     self.stop()
                     self.status = "Discovery stopped · " + error.localizedDescription
@@ -301,8 +436,29 @@ final class HouseLink: ObservableObject {
         browser.start(queue: .main)
     }
 
+    private func updateCandidates() {
+        let savedID = secret.map(LinkWire.pairingID(for:))
+        let shares = (discoveries[LinkWire.service] ?? []).filter {
+            savedID != nil && ($0.pairingID == nil || $0.pairingID == savedID)
+        }
+        candidates = ((discoveries[DisplayPairing.service] ?? []) + shares)
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        if awaitingPairedShare, let savedID, let mac = shares.first(where: { $0.pairingID == savedID }) {
+            select(mac)
+        } else if let target, let updated = shares.first(where: { $0.id == target.id }) {
+            self.target = updated
+        }
+    }
+
     func select(_ candidate: LinkCandidate) {
+        guard running, !isPairing else { return }
+        awaitingPairedShare = false
         closeConnection()
+        if candidate.isPairingInvitation {
+            target = nil
+            compare(on: NWConnection(to: candidate.endpoint, using: .tcp), role: .tv, peerName: candidate.name)
+            return
+        }
         if target?.id != candidate.id {
             snapshot = nil
             receivedAt = nil
@@ -372,7 +528,7 @@ final class HouseLink: ObservableObject {
         guard connection === old else { return }
         closeConnection()
         guard running, target != nil else { return }
-        status = "No live connection · check the pairing code and Mac sharing"
+        status = "No live connection · check that this Mac is sharing"
         retry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(6))
             if !Task.isCancelled { self?.connect() }
@@ -391,10 +547,13 @@ final class HouseLink: ObservableObject {
     }
 
     func stop() {
+        clearPairing()
+        awaitingPairedShare = false
         target = nil
         closeConnection()
-        browser?.cancel()
-        browser = nil
+        for browser in browsers.values { browser.cancel() }
+        browsers.removeAll()
+        discoveries.removeAll()
         candidates = []
         running = false
         status = "Disconnected"

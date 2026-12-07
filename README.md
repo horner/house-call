@@ -49,7 +49,15 @@ The Mac capture records timestamps, addresses, protocol and wire length. Packet 
 
 ## Connect the two observers
 
-On Apple TV, open **Mac mini** and select **Find Macs**. On the Mac, open **Apple TV**, enter the code displayed by the TV, then select **Share with this TV**. Select the advertised Mac on the TV. The code authenticates a TLS connection over the LAN. The TV displays the Mac’s latest snapshot with its receipt time and keeps its own local timeline. Either side can disconnect or forget the pairing.
+1. Connect both devices to the same local network. On the Mac, open **Apple TV** and choose **Pair an Apple TV**.
+2. On the TV, open **Mac mini**, choose **Find Macs**, then **Pair with** your Mac. Both screens display a six-digit code.
+3. Compare all six digits. If they match, choose **Codes match** on both screens. On the TV, move down from the code to reach the button. If the digits differ, choose **Reject pairing**.
+
+![Apple TV shows the six-digit comparison code and asks whether it matches the Mac.](Docs/apple-tv-pairing.png)
+
+After both confirmations, the Mac starts sharing and the TV connects automatically. The TV displays the Mac’s latest snapshot with its receipt time and keeps its own local timeline. To reconnect later, choose **Share with saved pairing** on the Mac, then **Find Macs** and **Connect to** your Mac on the TV. These controls also work with pairings saved by earlier versions.
+
+Either device can cancel a pending request. Canceling or rejecting keeps any previous pairing. **Stop sharing** on the Mac or **Disconnect** on the TV ends the live connection. **Forget pairing** removes that device’s saved pairing.
 
 ## History and development
 

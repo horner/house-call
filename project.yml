@@ -36,7 +36,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.utilities
         NSLocalNetworkUsageDescription: House Call discovers home services, measures their response, and can share a local dashboard with your Apple TV.
-        NSBonjourServices: [_airplay._tcp, _hap._tcp, _housecall-peer._tcp]
+        NSBonjourServices: [_airplay._tcp, _hap._tcp, _housecall-peer._tcp, _housecall-pair._tcp]
   HouseCallTV:
     type: application
     platform: tvOS
@@ -56,7 +56,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSHomeKitUsageDescription: House Call shows accessory changes and lets you run a scene you choose.
         NSLocalNetworkUsageDescription: House Call discovers available home services and can display your Mac’s observations.
-        NSBonjourServices: [_airplay._tcp, _hap._tcp, _housecall-peer._tcp]
+        NSBonjourServices: [_airplay._tcp, _hap._tcp, _housecall-peer._tcp, _housecall-pair._tcp]
     entitlements:
       path: Config/TV.entitlements
       properties:

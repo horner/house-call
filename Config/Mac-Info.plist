@@ -27,6 +27,7 @@
 		<string>_airplay._tcp</string>
 		<string>_hap._tcp</string>
 		<string>_housecall-peer._tcp</string>
+		<string>_housecall-pair._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>House Call discovers home services, measures their response, and can share a local dashboard with your Apple TV.</string>

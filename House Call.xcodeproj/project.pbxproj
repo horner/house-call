@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		041C5B17E9AA348C4D4B7DFC /* Observation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DB806085715E91B2EF9A0D /* Observation.swift */; };
+		062DD3D23F461AE6541D61F4 /* DisplayPairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 244591DAA2A7A8AE3BFE8826 /* DisplayPairing.swift */; };
 		090A2B7B7623B5D02FB331AF /* LANObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843703CD39650758D95F918C /* LANObserver.swift */; };
 		10236E6D63B4B32821218279 /* HouseMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B9A4C4EB85E2FDB65D83D95 /* HouseMonitor.swift */; };
 		1863CF74FA6D8182C800B6B1 /* LANObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843703CD39650758D95F918C /* LANObserver.swift */; };
@@ -29,6 +30,7 @@
 		656CCD4C5BE4EBEA5264E68C /* ProbeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DD28DCE50487375CFEA6319 /* ProbeHistory.swift */; };
 		77F7023FFD113F6E85DCB50E /* ObservationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35E9FE447A00E0B489C17DDC /* ObservationStore.swift */; };
 		84EBDA9716D3C32AD1B929AA /* ProbeHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DD28DCE50487375CFEA6319 /* ProbeHistory.swift */; };
+		85DE3E6C955307B6BBC3E75E /* DisplayPairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 244591DAA2A7A8AE3BFE8826 /* DisplayPairing.swift */; };
 		8627E019914936B10EBDC86C /* RunStory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F012F686D4F8F41B89BF7CE /* RunStory.swift */; };
 		8774F7F3EDD42B54EEECE485 /* ObservationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35E9FE447A00E0B489C17DDC /* ObservationStore.swift */; };
 		8E40EA4456C822E06AC7F4DF /* TVDeviceHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A8AF240B52D6B56818F70FC /* TVDeviceHistory.swift */; };
@@ -58,6 +60,7 @@
 /* Begin PBXFileReference section */
 		1FC20BC13AF81DFF26E21549 /* HouseCallTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HouseCallTVApp.swift; sourceTree = "<group>"; };
 		2186AE694925BB01C4F799DA /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		244591DAA2A7A8AE3BFE8826 /* DisplayPairing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayPairing.swift; sourceTree = "<group>"; };
 		2A98CE43C30056B12B003402 /* TVDeviceTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVDeviceTile.swift; sourceTree = "<group>"; };
 		2E702D1D8A943232484298DC /* HouseCallTVUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HouseCallTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		338FD70BA69E6F6830BC17D2 /* CaptureBridge.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = CaptureBridge.c; sourceTree = "<group>"; };
@@ -203,6 +206,7 @@
 		B530A1A9C94185A3F3F2DAEA /* Link */ = {
 			isa = PBXGroup;
 			children = (
+				244591DAA2A7A8AE3BFE8826 /* DisplayPairing.swift */,
 				F9F9240BFE7FEFC48300AFC6 /* HouseLink.swift */,
 				7F347A0867FA3D8F1BDA46F6 /* LinkPanel.swift */,
 			);
@@ -358,6 +362,7 @@
 				FE9AB1AA43537742AB31112A /* CaptureBridge.c in Sources */,
 				5F797E3F33495385EE2F6056 /* DashboardStyle.swift in Sources */,
 				E6451554A84CDF5BFC179D4F /* DevicePanel.swift in Sources */,
+				85DE3E6C955307B6BBC3E75E /* DisplayPairing.swift in Sources */,
 				E6E1BD41A967EA274F13776C /* HouseCallApp.swift in Sources */,
 				DDA1623912CAB66199375A4C /* HouseDashboard.swift in Sources */,
 				488B46560C88F6985362EA9C /* HouseLink.swift in Sources */,
@@ -379,6 +384,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A85192E2B7F214E9DED4B8C4 /* AppleHomeObserver.swift in Sources */,
+				062DD3D23F461AE6541D61F4 /* DisplayPairing.swift in Sources */,
 				62F830A04159721E969986D8 /* HouseCallTVApp.swift in Sources */,
 				51380A31B3AD7B424A6510A2 /* HouseLink.swift in Sources */,
 				10236E6D63B4B32821218279 /* HouseMonitor.swift in Sources */,

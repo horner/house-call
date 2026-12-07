@@ -110,7 +110,13 @@ final class RemoteNavigationTests: XCTestCase {
         let macMenu = app.buttons["tv-menu-Mac mini"]
         assertFocus(macMenu)
         remote.press(.right)
-        assertFocus(app.buttons["Find Macs"])
+        let findMacs = app.buttons["link-find-macs"]
+        assertFocus(findMacs)
+        remote.press(.select)
+        assertFocus(app.buttons["link-stop"])
+        XCTAssertFalse(app.descendants(matching: .any)["link-comparison-code"].exists)
+        remote.press(.select)
+        assertFocus(findMacs)
         remote.press(.left)
         assertFocus(macMenu)
     }

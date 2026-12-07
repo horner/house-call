@@ -9,7 +9,7 @@ House Call is a diagnostic dashboard for Apple Home. Someone who hears Siri repo
 | Shared observation code | Discover local AirPlay and HomeKit services, time connections to advertised ports, timestamp events, and save runs in SQLite. | Replay a saved run after relaunch. Preserve event order and distinguish stale observations from current measurements. |
 | Mac | Browse services, keep observing from the menu bar, mark a Siri warning, and inspect bounded packet metadata with capture permission. | Build and launch the native Mac app. Discovery and recording still work when capture permission is unavailable. |
 | Apple TV | Show live observations while the dashboard is open, read supported HomeKit state with permission, and let the user inspect a scene. | Build for Apple TV and exercise the interface in the simulator. Discovery and the local event timeline work without a Mac. |
-| Optional connection | Pair the two installations on the LAN and view the Mac’s observations on TV. | Keep the two observers identifiable. Disconnecting the Mac leaves the TV’s own monitor available. |
+| Optional connection | Compare a six-digit code on the Mac and Apple TV to pair them on the LAN and view the Mac’s observations on TV. | Require confirmation on both screens before sharing. Verify that rejecting a new request preserves a saved pairing and that disconnecting leaves the TV’s own monitor available. |
 
 ## Product decisions
 

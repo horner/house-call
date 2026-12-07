@@ -25,6 +25,7 @@
 		<string>_airplay._tcp</string>
 		<string>_hap._tcp</string>
 		<string>_housecall-peer._tcp</string>
+		<string>_housecall-pair._tcp</string>
 	</array>
 	<key>NSHomeKitUsageDescription</key>
 	<string>House Call shows accessory changes and lets you run a scene you choose.</string>
